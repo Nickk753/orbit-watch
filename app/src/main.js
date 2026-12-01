@@ -4,6 +4,7 @@ import * as sat from 'satellite.js';
 import { bindShare, readUrlScope } from './share.js';
 import { bindTrello, openSegMenu } from './trello.js';
 import { bindRecord, decorateRecord } from './record.js';
+import { bindExplain, explainButton } from './explain.js';
 export { state, PERIODS, scopeText, kpi, oneIn, reloadData, select, DATA_ref };
 
 // ---------- config ----------
@@ -261,10 +262,12 @@ async function renderKpis() {
   box.innerHTML = tiles.map(([label, v, c, d, unit, foot]) => {
     const diff = v != null && c != null ? Number(v) - Number(c) : null;
     const arrow = diff == null ? '' : diff > 0 ? '▲' : diff < 0 ? '▼' : '■';
-    return `<button type="button" class="kpi" data-kpi="${label}" title="${foot}" aria-haspopup="menu"><div class="label">${label}</div>
+    const tile = `<button type="button" class="kpi" data-kpi="${label}" title="${foot}" aria-haspopup="menu"><div class="label">${label}</div>
       <div class="value">${fmt(v, d)} <span class="unit">${unit}</span></div>
       <div class="delta">${arrow} ${diff == null ? '–' : fmt(Math.abs(diff), d)} vs ${p.cmpLabel} (${fmt(c, d)})</div></button>`;
-  }).join('');
+    // Session 04: the High-risk share tile gets an "Explain with AI" button right under its number.
+    return label === 'High-risk share' ? `<div class="kpi-cell">${tile}${explainButton()}</div>` : tile;
+  }).join('') + '<div id="ai-card" class="ai-card hidden" aria-live="polite"></div>';
   state.kpiTiles = Object.fromEntries(tiles.map(([label, v, c, d, unit, foot]) => [label, { label, value: fmt(v, d), unit, cmp: fmt(c, d), cmpLabel: p.cmpLabel, foot, dir: Number(v) > Number(c) ? 'up' : Number(v) < Number(c) ? 'down' : 'unchanged' }]));
 }
 
@@ -470,6 +473,7 @@ function bindUi() {
   document.getElementById('sources').addEventListener('click', () => go('why'));
   document.getElementById('weekly').addEventListener('click', () => go('why'));
   bindShare();
+  bindExplain();
   bindTrello();
   bindRecord();
 }

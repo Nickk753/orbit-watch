@@ -233,3 +233,20 @@ table.pred { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6p
 table.pred th, table.pred td { padding: 4px 6px; border-bottom: 1px solid var(--ring); text-align: left; }
 table.pred .n { text-align: right; font-variant-numeric: tabular-nums; }
 .sub-h { font-size: 13px; margin: 12px 0 4px; }
+
+/* Session 04 · Explain with AI */
+.kpi-cell { display: flex; flex-direction: column; gap: 4px; }
+.kpi-cell .kpi { flex: 1; }
+.ai-btn { align-self: flex-start; background: #1f2a3a; color: var(--ink); border: 1px solid #2f4566; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ai-btn:hover { border-color: var(--accent); }
+.ai-btn:disabled { opacity: .6; cursor: progress; }
+.ai-btn:focus-visible, .ai-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ai-card { grid-column: 1 / -1; background: var(--surface-2); border: 1px solid #2f4566; border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.ai-card.error { border-color: var(--critical); border-left-color: var(--critical); }
+.ai-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.ai-close { background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; cursor: pointer; }
+.ai-answer { margin: 6px 0 8px; color: var(--ink); white-space: pre-line; }
+.ai-figs, .ai-foot { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.ai-foot { color: var(--muted); }
+.ai-loading, .ai-err { margin: 6px 0 0; color: var(--ink-2); }
+.ai-err { color: #f2a3a3; }
