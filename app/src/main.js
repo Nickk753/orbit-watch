@@ -6,6 +6,7 @@ import { bindTrello, openSegMenu } from './trello.js';
 import { bindRecord, decorateRecord } from './record.js';
 import { bindExplain, explainButton } from './explain.js';
 import { bindAsk, refreshAskScope } from './ask.js';
+import { bindSuggest } from './suggest.js';
 export { state, PERIODS, scopeText, kpi, oneIn, reloadData, select, DATA_ref };
 
 // ---------- config ----------
@@ -477,6 +478,7 @@ function bindUi() {
   bindShare();
   bindExplain();
   bindAsk();
+  bindSuggest();
   bindTrello();
   bindRecord();
 }

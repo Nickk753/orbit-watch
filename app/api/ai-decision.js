@@ -1,0 +1,103 @@
+// Session 04 · Ex 03 "AI proposes, you approve" — step 2: a person approves or rejects the proposal.
+//
+// POST /api/ai-decision { proposal, sig, decision: "approve" | "reject", decided_by, lab_phrase }
+//   - checks the signature (the draft is exactly what the AI proposed), the lab phrase, and that the proposal
+//     was not decided before;
+//   - reject: runs nothing, only records the decision;
+//   - approve: runs the EXISTING Session 3 action code (share-finding / assign-investigation / report-issue),
+//     then records who approved, when, which action and the result in Supabase (ai_decision_log).
+// GET /api/ai-decision → the last 10 recorded decisions (public read).
+
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { sign } from './ai-suggest.js';
+import shareFinding from './share-finding.js';
+import assignInvestigation from './assign-investigation.js';
+import reportIssue from './report-issue.js';
+
+const SB_URL = process.env.VITE_SUPABASE_URL || 'https://xglluiuymeqzlykvauft.supabase.co';
+const SB_KEY = process.env.VITE_SUPABASE_KEY || 'sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM'; // public
+const H = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' };
+const APP = 'https://orbit-watch-rosy.vercel.app/?period=next30';
+const send = (res, code, body) => { res.status(code).setHeader('Cache-Control', 'no-store'); res.json(body); };
+const sha = (t) => createHash('sha256').update(String(t)).digest();
+const lab = () => process.env.LAB_ACCESS_KEY || '';
+const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// Call an existing Vercel handler in-process with a POST body, and capture its answer.
+function invoke(handler, body) {
+  return new Promise((resolve, reject) => {
+    let code = 200;
+    const res = { status(c) { code = c; return this; }, setHeader() { return this; }, json(b) { resolve({ code, body: b }); } };
+    Promise.resolve(handler({ method: 'POST', body, query: {} }, res)).catch(reject);
+  });
+}
+
+async function log(p, decision, by, result) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/log_ai_decision`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ p_key: lab(), p_proposal_id: p.proposal_id, p_decision: decision, p_decided_by: by, p_action: p.action, p_rule: p.rule, p_draft_title: p.title, p_result_status: result.status, p_result_ref: result.ref, p_model: p.model }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { status: 'error', message: j.message || `HTTP ${r.status}` };
+  return j;
+}
+
+async function already(id) {
+  const r = await fetch(`${SB_URL}/rest/v1/ai_decision_log?proposal_id=eq.${id}&select=decision,decided_by,decided_at`, { headers: H });
+  if (!r.ok) throw new Error(`decision log not readable (HTTP ${r.status}); run migration 007 first`);
+  return (await r.json())[0] || null;
+}
+
+async function run(p, phrase) {
+  const common = { confirm: true, request_id: p.proposal_id, lab_phrase: phrase, link: APP };
+  const footer = `\n\nProposed by AI (${p.model}) because: ${p.rule}. Approved in Orbit Watch.`;
+  if (p.action === 'email') {
+    const to = (process.env.LAB_EMAIL_TO || '').split(',')[0].trim();
+    const { code, body } = await invoke(shareFinding, { ...common, to, subject: p.title, message: p.body + footer, scope: { period: 'next30', plane: null, objType: null } });
+    return { ok: code === 200, code, status: code === 200 ? 'sent' : 'failed', ref: body.id ? `resend:${body.id}` : null, detail: body };
+  }
+  if (p.action === 'trello') {
+    const { code, body } = await invoke(assignInvestigation, { ...common, title: p.title, description: p.body + footer, segment: { kind: 'plane', value: p.plane, period: 'next30', objType: null } });
+    return { ok: code === 200, code, status: code === 200 ? 'created' : 'failed', ref: body.url || null, detail: body };
+  }
+  const { code, body } = await invoke(reportIssue, { ...common, conjunction_id: p.conjunction_id, title: p.title, body: p.body + footer });
+  return { ok: code === 200, code, status: code === 200 ? 'opened' : 'failed', ref: body.url || null, detail: body };
+}
+
+async function post(req, res) {
+  if (lab().length < 32) return send(res, 503, { error: 'not_configured', message: 'LAB_ACCESS_KEY is not set in Vercel. Nothing was run.' });
+  const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const p = b.proposal || {};
+  if (!same(String(b.sig || ''), sign(p))) return send(res, 400, { error: 'bad_signature', message: 'This proposal was changed after the AI made it, or it is not from this server. Nothing was run.' });
+  if (Date.now() - Date.parse(p.created_at) > 2 * 3600 * 1000) return send(res, 400, { error: 'expired', message: 'This proposal is older than 2 hours. Reload for a fresh one. Nothing was run.' });
+  if (!['approve', 'reject'].includes(b.decision)) return send(res, 400, { error: 'bad_decision', message: 'Choose Approve or Reject.' });
+  const by = String(b.decided_by || '').trim().slice(0, 80);
+  if (by.length < 2) return send(res, 400, { error: 'no_name', message: 'Type your name so the decision records who made it. Nothing was run.' });
+  if (typeof b.lab_phrase !== 'string' || !timingSafeEqual(sha(b.lab_phrase), sha(lab()))) return send(res, 401, { error: 'bad_lab_phrase', message: 'The lab phrase is not correct. Nothing was run.' });
+
+  let prior;
+  try { prior = await already(p.proposal_id); } catch (e) { return send(res, 503, { error: 'log_unavailable', message: `${e.message}. Nothing was run.` }); }
+  if (prior) return send(res, 409, { error: 'already_decided', message: `Already ${prior.decision} by ${prior.decided_by} at ${prior.decided_at}. Nothing was run.` });
+
+  if (b.decision === 'reject') {
+    const l = await log(p, 'rejected', by, { status: 'not run', ref: null });
+    return send(res, l.status === 'logged' ? 200 : 502, { decision: 'rejected', ran: false, log: l });
+  }
+  const result = await run(p, b.lab_phrase);
+  const l = await log(p, 'approved', by, result);
+  return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: l });
+}
+
+export default async function handler(req, res) {
+  try {
+    if (req.method === 'GET') {
+      const r = await fetch(`${SB_URL}/rest/v1/ai_decision_log?select=*&order=decided_at.desc&limit=10`, { headers: H });
+      return send(res, r.ok ? 200 : 503, r.ok ? { decisions: await r.json() } : { error: 'log_unavailable', message: 'Decision log not found: run migration 007 in Supabase.' });
+    }
+    if (req.method === 'POST') return post(req, res);
+    res.setHeader('Allow', 'GET, POST');
+    return send(res, 405, { error: 'method_not_allowed' });
+  } catch (err) {
+    return send(res, 500, { error: 'server_error', message: `${err.message}. Check the decision log before retrying.` });
+  }
+}
