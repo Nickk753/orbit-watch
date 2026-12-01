@@ -63,3 +63,19 @@ export async function groundedAnswer({ key, messages, sources, maxTokens = 800 }
   if (!check.verified) return { answer: null, withheld: true, rejected_answer: out.answer, model: out.model, check };
   return { ...out, withheld: false, check };
 }
+
+// Raw call with optional tools; returns the assistant message object ({ content, tool_calls }).
+export async function groqChat(key, messages, { tools, maxTokens = 900 } = {}) {
+  const r = await fetch(GROQ, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, messages, temperature: 0, seed: 7, reasoning_effort: 'low', max_completion_tokens: maxTokens, ...(tools ? { tools, tool_choice: 'auto' } : {}) }),
+    signal: AbortSignal.timeout(25000),
+  }).catch((err) => ({ ok: false, status: 0, json: async () => ({ error: { message: err.name === 'TimeoutError' ? 'timed out' : err.message } }) }));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const why = r.status === 401 ? 'the key was rejected' : r.status === 429 ? 'the free rate limit was reached, try again in a minute' : (j.error?.message || `HTTP ${r.status}`);
+    const e = new Error(`The AI service did not answer (${why}).`); e.status = 502; throw e;
+  }
+  return { message: j.choices?.[0]?.message || {}, model: j.model || MODEL };
+}

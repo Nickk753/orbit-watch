@@ -268,3 +268,7 @@ table.pred .n { text-align: right; font-variant-numeric: tabular-nums; }
 .ask-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .ai-check { margin-top: 6px; font-size: 11px; color: #7fd17f; }
 .ai-withheld { margin: 4px 0; color: var(--warning); font-size: 13px; }
+.msg.general { border-left-color: var(--muted); }
+.msg-data { margin-top: 6px; font-size: 11px; color: var(--ink-2); }
+.msg-data summary { cursor: pointer; color: var(--sat-low); }
+.msg-data code { font-size: 11px; color: var(--ink-2); white-space: normal; }
