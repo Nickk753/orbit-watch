@@ -10,8 +10,7 @@
 
 import { figuresFor } from './explain-kpi.js';
 
-const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = 'openai/gpt-oss-20b';
+import { groundedAnswer, MODEL } from './_grounding.js';
 const SB_URL = process.env.VITE_SUPABASE_URL || 'https://xglluiuymeqzlykvauft.supabase.co';
 const SB_KEY = process.env.VITE_SUPABASE_KEY || 'sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM'; // public, read-only
 const PERIODS = {
@@ -23,7 +22,7 @@ const COLS = 'conjunction_id,satellite_id,satellite_name,plane,object_name,objec
 
 const SYSTEM = `You are the data assistant inside Orbit Watch, a collision-risk dashboard for the Iridium NEXT satellite fleet (80 satellites in 6 orbital planes). The reader is the fleet's operations lead deciding which satellites need avoidance maneuvers.
 Rules:
-- Answer only from the FACT SHEET in the latest message. Quote numbers exactly as given, with their units. Do not invent figures, satellites or events.
+- Answer only from the FACT SHEET in the latest message. Quote numbers exactly as written there, with their units. Never calculate new numbers (no sums, differences, ratios, averages or rounding) and never invent figures, satellites, objects, dates or events. Every number you write is checked automatically against the fact sheet.
 - If the fact sheet cannot answer the question, say so in one sentence and suggest which filter or view of the dashboard could help.
 - Keep answers short: at most 4 sentences or 5 bullet points. No tables.
 - Any explanation of why something happened is a guess: label it "Hypothesis:".
@@ -137,26 +136,12 @@ async function post(req, res) {
   let facts;
   try { facts = await factSheet(scope); } catch (err) { return send(res, 502, { error: 'facts_failed', message: `Could not read the data (${err.message}).` }); }
 
-  const r = await fetch(GROQ, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: `${facts.text}\n\nQUESTION: ${question}` }],
-      temperature: 0.2,
-      reasoning_effort: 'low',
-      max_completion_tokens: 900,
-    }),
-    signal: AbortSignal.timeout(25000),
-  }).catch((err) => ({ ok: false, status: 0, json: async () => ({ error: { message: err.name === 'TimeoutError' ? 'timed out' : err.message } }) }));
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const why = r.status === 401 ? 'the key was rejected' : r.status === 429 ? 'the free rate limit was reached, try again in a minute' : (j.error?.message || `HTTP ${r.status}`);
-    return send(res, 502, { error: 'provider_error', message: `The AI service did not answer (${why}).` });
-  }
-  const answer = String(j.choices?.[0]?.message?.content || '').trim();
-  if (!answer) return send(res, 502, { error: 'empty_answer', message: 'The AI returned an empty answer. Try rephrasing.' });
-  return send(res, 200, { answer, scope: facts.scopeLine, conjunctions: facts.conjunctions, facts_used: facts.text, model: j.model || MODEL, at: new Date().toISOString() });
+  let out;
+  try {
+    out = await groundedAnswer({ key, maxTokens: 900, sources: [facts.text, question],
+      messages: [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: `${facts.text}\n\nQUESTION: ${question}` }] });
+  } catch (err) { return send(res, err.status || 502, { error: 'provider_error', message: err.message }); }
+  return send(res, 200, { answer: out.answer, withheld: out.withheld, rejected_answer: out.rejected_answer, check: out.check, scope: facts.scopeLine, conjunctions: facts.conjunctions, facts_used: facts.text, model: out.model, at: new Date().toISOString() });
 }
 
 export default async function handler(req, res) {

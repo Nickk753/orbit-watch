@@ -266,3 +266,5 @@ table.pred .n { text-align: right; font-variant-numeric: tabular-nums; }
 .ask-form textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; resize: vertical; }
 .ask-form textarea:focus-visible, .chip-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ask-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.ai-check { margin-top: 6px; font-size: 11px; color: #7fd17f; }
+.ai-withheld { margin: 4px 0; color: var(--warning); font-size: 13px; }

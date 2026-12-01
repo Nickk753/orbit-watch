@@ -1,6 +1,7 @@
 // Session 04 · "Ask your data" chat. The browser sends the question, the recent chat and the filters;
 // the server (api/ask.js) reads the data for those filters and asks Groq to answer from it only.
 import { state, PERIODS, scopeText } from './main.js';
+import { checkBadge } from './explain.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -42,8 +43,8 @@ async function ask(q) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
     wait.classList.remove('pending');
-    wait.innerHTML = `${fmt(j.answer)}<div class="msg-foot">Based on: ${esc(j.scope)} · ${j.conjunctions.toLocaleString()} close approaches · ${esc(j.model)}</div>`;
-    history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
+    wait.innerHTML = `${j.withheld ? '' : fmt(j.answer)}${checkBadge(j, esc)}<div class="msg-foot">Based on: ${esc(j.scope)} · ${j.conjunctions.toLocaleString()} close approaches · ${esc(j.model)}</div>`;
+    if (!j.withheld) history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
   } catch (e) {
     wait.classList.remove('pending'); wait.classList.add('error');
     wait.textContent = `Could not answer: ${e.message}`;

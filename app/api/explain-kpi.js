@@ -9,8 +9,8 @@
 //                           (this period, the previous period, the change), sends only those figures to Groq,
 //                           and returns the answer together with the exact figures it was given.
 
-const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = 'openai/gpt-oss-20b';
+import { groundedAnswer, MODEL } from './_grounding.js';
+
 const SB_URL = process.env.VITE_SUPABASE_URL || 'https://xglluiuymeqzlykvauft.supabase.co';
 const SB_KEY = process.env.VITE_SUPABASE_KEY || 'sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM'; // public, read-only
 
@@ -83,26 +83,10 @@ async function post(req, res) {
   if (!f.close_approaches.this) return send(res, 422, { error: 'no_data', message: 'No close approaches match these filters, so there is nothing to explain.', figures: f });
   const prompt = figuresText(f);
 
-  const r = await fetch(GROQ, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: prompt }],
-      temperature: 0.2,
-      reasoning_effort: 'low',
-      max_completion_tokens: 700,
-    }),
-    signal: AbortSignal.timeout(20000),
-  }).catch((err) => ({ ok: false, status: 0, json: async () => ({ error: { message: err.name === 'TimeoutError' ? 'timed out' : err.message } }) }));
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const why = r.status === 401 ? 'the key was rejected' : r.status === 429 ? 'the free rate limit was reached, try again in a minute' : (j.error?.message || `HTTP ${r.status}`);
-    return send(res, 502, { error: 'provider_error', message: `The AI service did not answer (${why}).` });
-  }
-  const answer = String(j.choices?.[0]?.message?.content || '').trim();
-  if (!answer) return send(res, 502, { error: 'empty_answer', message: 'The AI service returned an empty answer. Try again.' });
-  return send(res, 200, { answer, figures: f, prompt, model: j.model || MODEL, usage: j.usage || null, at: new Date().toISOString() });
+  let out;
+  try { out = await groundedAnswer({ key, messages: [{ role: 'system', content: INSTRUCTION }, { role: 'user', content: prompt }], sources: [prompt], maxTokens: 700 }); }
+  catch (err) { return send(res, err.status || 502, { error: 'provider_error', message: err.message }); }
+  return send(res, 200, { answer: out.answer, withheld: out.withheld, rejected_answer: out.rejected_answer, check: out.check, figures: f, prompt, model: out.model, at: new Date().toISOString() });
 }
 
 export default async function handler(req, res) {
