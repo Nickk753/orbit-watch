@@ -5,6 +5,7 @@ import { bindShare, readUrlScope } from './share.js';
 import { bindTrello, openSegMenu } from './trello.js';
 import { bindRecord, decorateRecord } from './record.js';
 import { bindExplain, explainButton } from './explain.js';
+import { bindAsk, refreshAskScope } from './ask.js';
 export { state, PERIODS, scopeText, kpi, oneIn, reloadData, select, DATA_ref };
 
 // ---------- config ----------
@@ -441,6 +442,7 @@ async function renderAll() {
   const d = (x) => new Date(`${x}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const chips = [[`${p.label} (${d(p.start)}–${d(p.end)})`, state.period === 'next30'], [state.plane ? `Plane ${state.plane}` : 'All planes', !state.plane], [state.objType ? `Other object: ${state.objType}` : 'All objects', !state.objType]];
   document.getElementById('active-chips').innerHTML = chips.map(([t, def]) => `<span class="chip ${def ? 'default' : ''}">${t}</span>`).join(' ');
+  refreshAskScope();
   document.getElementById('reset').classList.toggle('hidden', state.period === 'next30' && !state.plane && !state.objType);
   document.getElementById('period-note').textContent = `Compared with ${p.cmpLabel} (${d(p.cmpStart)}–${d(p.cmpEnd)}), same filters. Data as of ${d(AS_OF)} 2026: real orbits (CelesTrak), synthetic close approaches.`;
   renderDecision(); renderWeekly(); renderSources(); renderTop(); renderSelection(); updateOrbits(); updatePositions();
@@ -474,6 +476,7 @@ function bindUi() {
   document.getElementById('weekly').addEventListener('click', () => go('why'));
   bindShare();
   bindExplain();
+  bindAsk();
   bindTrello();
   bindRecord();
 }

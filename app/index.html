@@ -67,6 +67,7 @@
         <button role="tab" data-t="overview" class="on" aria-selected="true">Overview</button>
         <button role="tab" data-t="charts" aria-selected="false">Charts</button>
         <button role="tab" data-t="top" aria-selected="false">Top risks</button>
+        <button role="tab" data-t="ask" aria-selected="false">Ask AI</button>
       </nav>
 
       <div class="tab" data-t="overview">
@@ -115,6 +116,20 @@
         <h2>Most probable close approaches</h2>
         <p class="hint">Top 10 by probability of collision. Click a row to fly to it.</p>
         <div id="top" class="toplist"></div>
+      </section>
+      </div>
+
+      <div class="tab hidden" data-t="ask">
+      <section class="card ask">
+        <h2>Ask your data</h2>
+        <p class="hint">Answers come only from the data for the filters above (<span id="ask-scope">current filters</span>). AI-generated via Groq, may be wrong: check against the dashboard. Close approaches are synthetic.</p>
+        <div id="ask-log" class="ask-log" aria-live="polite"></div>
+        <div id="ask-suggest" class="ask-suggest"></div>
+        <form id="ask-form" class="ask-form">
+          <label for="ask-input" class="sr-only">Your question</label>
+          <textarea id="ask-input" rows="2" maxlength="500" placeholder="e.g. Which satellites need a maneuver decision first?"></textarea>
+          <div class="ask-actions"><button type="button" id="ask-clear" class="link">Clear chat</button><button type="submit" id="ask-send" class="ai-btn">Send</button></div>
+        </form>
       </section>
       </div>
 
