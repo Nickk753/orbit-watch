@@ -250,3 +250,21 @@ table.pred .n { text-align: right; font-variant-numeric: tabular-nums; }
 .ai-foot { color: var(--muted); }
 .ai-loading, .ai-err { margin: 6px 0 0; color: var(--ink-2); }
 .ai-err { color: #f2a3a3; }
+
+/* Session 04 · Ask your data */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ask-log { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; max-height: 52vh; overflow-y: auto; }
+.msg { max-width: 92%; padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+.msg.user { align-self: flex-end; background: #1f2a3a; border: 1px solid #2f4566; }
+.msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--ring); border-left: 3px solid var(--accent); }
+.msg.pending { color: var(--muted); font-style: italic; }
+.msg.error { border-left-color: var(--critical); color: #f2a3a3; }
+.msg-foot { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.ask-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.chip-q { background: var(--surface); color: var(--ink-2); border: 1px solid var(--ring); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; text-align: left; }
+.chip-q:hover { border-color: var(--accent); color: var(--ink); }
+.ask-form textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.ask-form textarea:focus-visible, .chip-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ask-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.ai-check { margin-top: 6px; font-size: 11px; color: #7fd17f; }
+.ai-withheld { margin: 4px 0; color: var(--warning); font-size: 13px; }

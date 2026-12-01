@@ -4,8 +4,13 @@
 import { state } from './main.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); // the model sometimes bolds "Hypothesis"
 const sign = (x) => (x > 0 ? `+${x}` : `${x}`);
 let ticket = 0;
+
+export const checkBadge = (j, esc) => j.withheld
+  ? `<p class="ai-withheld">Answer withheld: the AI used numbers that are not in the data (${esc(j.check.unverified.join(', '))}). Try asking again or rephrasing.</p>`
+  : `<div class="ai-check">✓ ${j.check.numbers_checked} number${j.check.numbers_checked === 1 ? '' : 's'} checked against the data${j.check.retried ? ' (after one automatic correction)' : ''}</div>`;
 
 export const explainButton = () => '<button type="button" class="ai-btn" id="ai-explain" aria-controls="ai-card">✦ Explain with AI</button>';
 
@@ -29,7 +34,7 @@ async function explain() {
     if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
     const f = j.figures;
     card(`<div class="ai-head"><b>AI explanation · High-risk share</b><button type="button" class="ai-close" aria-label="Close explanation">×</button></div>
-      <p class="ai-answer">${esc(j.answer)}</p>
+      ${j.withheld ? '' : `<p class="ai-answer">${md(j.answer)}</p>`}${checkBadge(j, esc)}
       <p class="ai-figs">Figures sent: <b>${f.this_value}%</b> this period (${f.high_risk_events.this} of ${f.close_approaches.this.toLocaleString()}) vs
         <b>${f.previous_value}%</b> ${esc(f.previous_period)} (${f.high_risk_events.previous} of ${f.close_approaches.previous.toLocaleString()}),
         change <b>${sign(f.change_pp)} pp</b>. Filters: ${esc(f.period)}; ${esc(f.filters)}.</p>

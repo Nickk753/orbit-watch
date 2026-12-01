@@ -1,0 +1,64 @@
+// Session 04 · "Ask your data" chat. The browser sends the question, the recent chat and the filters;
+// the server (api/ask.js) reads the data for those filters and asks Groq to answer from it only.
+import { state, PERIODS, scopeText } from './main.js';
+import { checkBadge } from './explain.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Light formatting for the model's answer: **bold**, bullet lines, line breaks. Text is escaped first.
+const fmt = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\n/g, '<br>');
+const SUGGEST = [
+  'Which satellites need a maneuver decision first?',
+  'Why did the high-risk share change?',
+  'Which debris source drives the most risk?',
+  'Which plane has the most high-risk close approaches?',
+];
+const history = []; // [{role, content}]
+let busy = false;
+
+const scopeNow = () => `${PERIODS[state.period].label}, ${scopeText()}`;
+function bubble(role, html, extra = '') {
+  const d = document.createElement('div');
+  d.className = `msg ${role} ${extra}`;
+  d.innerHTML = html;
+  $('ask-log').appendChild(d);
+  d.scrollIntoView({ block: 'nearest' });
+  return d;
+}
+function renderSuggest() {
+  $('ask-suggest').innerHTML = history.length ? '' : SUGGEST.map((q) => `<button type="button" class="chip-q">${esc(q)}</button>`).join('');
+}
+
+async function ask(q) {
+  q = q.trim();
+  if (!q || busy) return;
+  busy = true; $('ask-send').disabled = true;
+  bubble('user', esc(q));
+  $('ask-input').value = '';
+  renderSuggest();
+  const wait = bubble('bot', 'Reading the data and thinking…', 'pending');
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, history, period: state.period, plane: state.plane, objType: state.objType }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
+    wait.classList.remove('pending');
+    wait.innerHTML = `${j.withheld ? '' : fmt(j.answer)}${checkBadge(j, esc)}<div class="msg-foot">Based on: ${esc(j.scope)} · ${j.conjunctions.toLocaleString()} close approaches · ${esc(j.model)}</div>`;
+    if (!j.withheld) history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
+  } catch (e) {
+    wait.classList.remove('pending'); wait.classList.add('error');
+    wait.textContent = `Could not answer: ${e.message}`;
+  } finally {
+    busy = false; $('ask-send').disabled = false; $('ask-input').focus();
+  }
+}
+
+export function refreshAskScope() { const el = $('ask-scope'); if (el) el.textContent = scopeNow(); }
+
+export function bindAsk() {
+  renderSuggest(); refreshAskScope();
+  $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('ask-input').value); });
+  $('ask-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('ask-input').value); } });
+  $('ask-suggest').addEventListener('click', (e) => { const b = e.target.closest('.chip-q'); if (b) ask(b.textContent); });
+  $('ask-clear').addEventListener('click', () => { history.length = 0; $('ask-log').innerHTML = ''; renderSuggest(); });
+}
