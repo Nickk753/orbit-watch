@@ -71,6 +71,11 @@
       </nav>
 
       <div class="tab" data-t="overview">
+      <section class="card ai-suggestions" aria-labelledby="ai-sug-h">
+        <h2 id="ai-sug-h">AI suggestions</h2>
+        <div id="ai-suggest"></div>
+        <details class="ai-log-wrap"><summary>Decision log (who approved what, and when)</summary><div id="ai-log"></div></details>
+      </section>
       <div id="decision" class="decision"></div>
       <div id="kpis" class="kpis"></div>
       <details class="defs">
@@ -121,8 +126,8 @@
 
       <div class="tab hidden" data-t="ask">
       <section class="card ask">
-        <h2>Ask your data</h2>
-        <p class="hint">Answers come only from the data for the filters above (<span id="ask-scope">current filters</span>). AI-generated via Groq, may be wrong: check against the dashboard. Close approaches are synthetic.</p>
+        <h2>Ask AI</h2>
+        <p class="hint">Ask anything. Questions about Orbit Watch are answered only with exact numbers queried from the database (default scope: <span id="ask-scope">current filters</span>), and every number is checked. Other questions get a general answer, labelled as such. AI via Groq; close approaches are synthetic.</p>
         <div id="ask-log" class="ask-log" aria-live="polite"></div>
         <div id="ask-suggest" class="ask-suggest"></div>
         <form id="ask-form" class="ask-form">

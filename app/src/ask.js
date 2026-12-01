@@ -12,8 +12,16 @@ const SUGGEST = [
   'Why did the high-risk share change?',
   'Which debris source drives the most risk?',
   'Which plane has the most high-risk close approaches?',
+  'How much fuel did collision-avoidance burns use?',
+  'What does probability of collision mean?',
 ];
 const history = []; // [{role, content}]
+// Plain-language version of a query spec, so anyone can see what the AI asked the database.
+function describe(sp) {
+  const f = (sp.filters || []).map((x) => `${x.column} ${x.op} ${Array.isArray(x.value) ? x.value.join('/') : x.value}`).join(', ');
+  const m = (sp.metrics || []).map((x) => (x.column ? `${x.fn}(${x.column})` : x.fn)).join(', ');
+  return `${sp.table}${f ? ` where ${f}` : ''}${sp.group_by?.length ? ` by ${sp.group_by.join(', ')}` : ''}${m ? ` → ${m}` : ''}`;
+}
 let busy = false;
 
 const scopeNow = () => `${PERIODS[state.period].label}, ${scopeText()}`;
@@ -36,14 +44,18 @@ async function ask(q) {
   bubble('user', esc(q));
   $('ask-input').value = '';
   renderSuggest();
-  const wait = bubble('bot', 'Reading the data and thinking…', 'pending');
+  const wait = bubble('bot', 'Thinking and querying the data…', 'pending');
   try {
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: q, history, period: state.period, plane: state.plane, objType: state.objType }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
     wait.classList.remove('pending');
-    wait.innerHTML = `${j.withheld ? '' : fmt(j.answer)}${checkBadge(j, esc)}<div class="msg-foot">Based on: ${esc(j.scope)} · ${j.conjunctions.toLocaleString()} close approaches · ${esc(j.model)}</div>`;
+    const general = j.kind === 'general';
+    const q = (j.queries || []).filter((x) => x.spec);
+    const used = q.length ? `<details class="msg-data"><summary>Data used: ${q.length} quer${q.length === 1 ? 'y' : 'ies'}</summary>${q.map((x) => `<code>${esc(describe(x.spec))}</code> → ${x.error ? `error: ${esc(x.error)}` : `${Number(x.rows_matched).toLocaleString()} rows`}`).join('<br>')}</details>` : '';
+    if (general) wait.classList.add('general');
+    wait.innerHTML = `${j.withheld ? '' : fmt(j.answer)}${general ? '' : checkBadge(j, esc)}${used}<div class="msg-foot">${general ? 'General knowledge, not checked against your data' : `Scope: ${esc(j.scope)}`} · ${esc(j.model)}</div>`;
     if (!j.withheld) history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
   } catch (e) {
     wait.classList.remove('pending'); wait.classList.add('error');
