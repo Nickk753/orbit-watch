@@ -4,8 +4,9 @@
 //   - checks the signature (the draft is exactly what the AI proposed), the lab phrase, and that the proposal
 //     was not decided before;
 //   - reject: runs nothing, only records the decision;
-//   - approve: runs the EXISTING Session 3 action code (share-finding / assign-investigation / report-issue),
-//     then records who approved, when, which action and the result in Supabase (ai_decision_log).
+//   - approve: FIRST records who approved, when and which action in Supabase (ai_decision_log, result "running").
+//     If that record cannot be written, nothing runs. Then it runs the EXISTING Session 3 action code
+//     (share-finding / assign-investigation / report-issue) and stores the result on the same record.
 // GET /api/ai-decision → the last 10 recorded decisions (public read).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -36,6 +37,16 @@ async function log(p, decision, by, result) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/log_ai_decision`, {
     method: 'POST', headers: H,
     body: JSON.stringify({ p_key: lab(), p_proposal_id: p.proposal_id, p_decision: decision, p_decided_by: by, p_action: p.action, p_rule: p.rule, p_draft_title: p.title, p_result_status: result.status, p_result_ref: result.ref, p_model: p.model }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { status: 'error', message: j.message || `HTTP ${r.status}` };
+  return j;
+}
+
+async function finish(p, result) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/finish_ai_decision`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ p_key: lab(), p_proposal_id: p.proposal_id, p_result_status: result.status, p_result_ref: result.ref }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return { status: 'error', message: j.message || `HTTP ${r.status}` };
@@ -83,9 +94,12 @@ async function post(req, res) {
     const l = await log(p, 'rejected', by, { status: 'not run', ref: null });
     return send(res, l.status === 'logged' ? 200 : 502, { decision: 'rejected', ran: false, log: l });
   }
+  // Record the approval before anything runs: no record, no action.
+  const l = await log(p, 'approved', by, { status: 'running', ref: null });
+  if (l.status !== 'logged') return send(res, l.status === 'duplicate' ? 409 : 502, { error: 'not_logged', message: `The approval could not be recorded (${l.message || l.status}). Nothing was run.`, log: l });
   const result = await run(p, b.lab_phrase);
-  const l = await log(p, 'approved', by, result);
-  return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: l });
+  const f = await finish(p, result);
+  return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: f.status === 'logged' ? f : l, result_saved: f.status === 'logged' });
 }
 
 export default async function handler(req, res) {
