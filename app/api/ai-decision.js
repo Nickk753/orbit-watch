@@ -7,6 +7,7 @@
 //   - approve: FIRST records who approved, when and which action in Supabase (ai_decision_log, result "running").
 //     If that record cannot be written, nothing runs. Then it runs the EXISTING Session 3 action code
 //     (share-finding / assign-investigation / report-issue) and stores the result on the same record.
+//   - after the record is complete, a copy is added as a Trello card (TRELLO_* settings); Supabase stays the source of truth.
 // GET /api/ai-decision → the last 10 recorded decisions (public read).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -53,6 +54,34 @@ async function finish(p, result) {
   return j;
 }
 
+// Copy of a recorded decision as a Trello card (same list as Session 3 "Assign investigation").
+// Supabase ai_decision_log stays the source of truth; this mirror runs only AFTER the record exists,
+// and if Trello fails the decision and the action are unaffected.
+async function mirrorToTrello(entry) {
+  const key = process.env.TRELLO_API_KEY, token = process.env.TRELLO_TOKEN, list = process.env.TRELLO_LIST_ID;
+  if (!key || !token || !list || !entry) return { status: 'skipped', message: 'Trello not configured or nothing recorded.' };
+  const name = `[AI decision #${entry.decision_id}] ${entry.decision} · ${entry.action} · by ${entry.decided_by}`.slice(0, 200);
+  const desc = [
+    `Decision: ${entry.decision} by ${entry.decided_by}`,
+    `When (UTC): ${entry.decided_at}`,
+    `Action proposed: ${entry.action}`,
+    `Draft: ${entry.draft_title}`,
+    `Result: ${entry.result_status || ''}${entry.result_ref ? ` (${entry.result_ref})` : ''}`,
+    `Rule: ${entry.rule}`,
+    `Model: ${entry.model || ''}`,
+    `Proposal ID: ${entry.proposal_id}`,
+    '',
+    `Copy of the decision log. Source of truth: Supabase ai_decision_log #${entry.decision_id}. ${APP}`,
+  ].join('\n');
+  try {
+    const r = await fetch(`https://api.trello.com/1/cards?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idList: list, name, desc, pos: 'top' }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? { status: 'copied', url: j.shortUrl || j.url || null } : { status: 'failed', message: j.message || `HTTP ${r.status}` };
+  } catch (e) { return { status: 'failed', message: e.message }; }
+}
+
 async function already(id) {
   const r = await fetch(`${SB_URL}/rest/v1/ai_decision_log?proposal_id=eq.${id}&select=decision,decided_by,decided_at`, { headers: H });
   if (!r.ok) throw new Error(`decision log not readable (HTTP ${r.status}); run migration 007 first`);
@@ -92,14 +121,17 @@ async function post(req, res) {
 
   if (b.decision === 'reject') {
     const l = await log(p, 'rejected', by, { status: 'not run', ref: null });
-    return send(res, l.status === 'logged' ? 200 : 502, { decision: 'rejected', ran: false, log: l });
+    const trello = l.status === 'logged' ? await mirrorToTrello(l.entry) : { status: 'skipped' };
+    return send(res, l.status === 'logged' ? 200 : 502, { decision: 'rejected', ran: false, log: l, trello });
   }
   // Record the approval before anything runs: no record, no action.
   const l = await log(p, 'approved', by, { status: 'running', ref: null });
   if (l.status !== 'logged') return send(res, l.status === 'duplicate' ? 409 : 502, { error: 'not_logged', message: `The approval could not be recorded (${l.message || l.status}). Nothing was run.`, log: l });
   const result = await run(p, b.lab_phrase);
   const f = await finish(p, result);
-  return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: f.status === 'logged' ? f : l, result_saved: f.status === 'logged' });
+  const final = f.status === 'logged' ? f : l;
+  const trello = await mirrorToTrello(final.entry);
+  return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: final, result_saved: f.status === 'logged', trello });
 }
 
 export default async function handler(req, res) {
