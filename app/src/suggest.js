@@ -61,6 +61,8 @@ async function decide(e) {
       ? `<p class="ai-ok">✓ Approved and run: ${esc(j.result.status)}${j.result.ref?.startsWith('http') ? ` · <a href="${esc(j.result.ref)}" target="_blank" rel="noopener">open it</a>` : j.result.ref ? ` · ${esc(j.result.ref)}` : ''}.</p>`
       : '<p class="ai-ok">✓ Rejected. Nothing was sent or created.</p>';
     $('ai-result').innerHTML += entry ? `<p class="hint">Recorded #${entry.decision_id}: ${esc(entry.decision)} by ${esc(entry.decided_by)} at ${esc(entry.decided_at)}.</p>` : `<p class="ai-err">Decision log: ${esc(j.log?.message || j.log?.status)}</p>`;
+    if (j.trello?.status === 'copied') $('ai-result').innerHTML += `<p class="hint">Copied to Trello${j.trello.url ? `: <a href="${esc(j.trello.url)}" target="_blank" rel="noopener">open card</a>` : ''}.</p>`;
+    else if (j.trello?.status === 'failed') $('ai-result').innerHTML += `<p class="hint">Trello copy failed (${esc(j.trello.message)}); the decision is still recorded in the log.</p>`;
     document.querySelectorAll('#ai-suggest [data-d]').forEach((b) => { b.disabled = true; });
     $('ai-confirm').classList.add('hidden');
     current = null;
