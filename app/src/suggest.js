@@ -63,6 +63,7 @@ async function decide(e) {
     $('ai-result').innerHTML += entry ? `<p class="hint">Recorded #${entry.decision_id}: ${esc(entry.decision)} by ${esc(entry.decided_by)} at ${esc(entry.decided_at)}.</p>` : `<p class="ai-err">Decision log: ${esc(j.log?.message || j.log?.status)}</p>`;
     if (j.trello?.status === 'copied') $('ai-result').innerHTML += `<p class="hint">Copied to Trello${j.trello.url ? `: <a href="${esc(j.trello.url)}" target="_blank" rel="noopener">open card</a>` : ''}.</p>`;
     else if (j.trello?.status === 'failed') $('ai-result').innerHTML += `<p class="hint">Trello copy failed (${esc(j.trello.message)}); the decision is still recorded in the log.</p>`;
+    else if (j.trello?.status === 'skipped') $('ai-result').innerHTML += '<p class="hint">Not copied to Trello: Trello settings are missing in Vercel (see /api/assign-investigation). The decision is still recorded in the log.</p>';
     document.querySelectorAll('#ai-suggest [data-d]').forEach((b) => { b.disabled = true; });
     $('ai-confirm').classList.add('hidden');
     current = null;
