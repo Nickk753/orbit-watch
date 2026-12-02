@@ -52,8 +52,8 @@ async function ask(q) {
     if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
     wait.classList.remove('pending');
     const general = j.kind === 'general';
-    const q = (j.queries || []).filter((x) => x.spec);
-    const used = q.length ? `<details class="msg-data"><summary>Data used: ${q.length} quer${q.length === 1 ? 'y' : 'ies'}</summary>${q.map((x) => `<code>${esc(describe(x.spec))}</code> → ${x.error ? `error: ${esc(x.error)}` : `${Number(x.rows_matched).toLocaleString()} rows`}`).join('<br>')}</details>` : '';
+    const qs = (j.queries || []).filter((x) => x.spec);
+    const used = qs.length ? `<details class="msg-data"><summary>Data used: ${qs.length} quer${qs.length === 1 ? 'y' : 'ies'}</summary>${qs.map((x) => `<code>${esc(describe(x.spec))}</code> → ${x.error ? `error: ${esc(x.error)}` : `${Number(x.rows_matched).toLocaleString()} rows`}`).join('<br>')}</details>` : '';
     if (general) wait.classList.add('general');
     wait.innerHTML = `${j.withheld ? '' : fmt(j.answer)}${general ? '' : checkBadge(j, esc)}${used}<div class="msg-foot">${general ? 'General knowledge, not checked against your data' : `Scope: ${esc(j.scope)}`} · ${esc(j.model)}</div>`;
     if (!j.withheld) history.push({ role: 'user', content: q }, { role: 'assistant', content: j.answer });
