@@ -22,6 +22,8 @@ function scopeLink() {
   const q = new URLSearchParams({ period: state.period });
   if (state.plane) q.set('plane', state.plane);
   if (state.objType) q.set('obj', state.objType);
+  const res = new URLSearchParams(location.search).get('result'); // Session 05 Ex03: keep an opened saved result across filter changes
+  if (res) q.set('result', res);
   return `${location.origin}/?${q}`;
 }
 

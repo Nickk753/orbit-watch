@@ -13,45 +13,12 @@
 // POST /api/n8n-assess { conjunction_id }  → { rule_id, result, evidence, selection, guide, request_id, … }
 
 import { n8nCfg, requestId, isTestUrl, callN8n } from './_n8n.js';
+import { selectionFor, selectionText, isRecordId } from './_selection.js';
 
-const SB_URL = process.env.VITE_SUPABASE_URL || 'https://xglluiuymeqzlykvauft.supabase.co';
-const SB_KEY = process.env.VITE_SUPABASE_KEY || 'sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM'; // public, read-only
 const GUIDE_PATH = '/guides/close-approach-review.md';
 const PUBLIC_ORIGIN = 'https://orbit-watch-rosy.vercel.app'; // stable URL the n8n tool reads
 
 const send = (res, code, body) => { res.status(code).setHeader('Cache-Control', 'no-store'); res.json(body); };
-const sb = async (path) => {
-  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
-  if (!r.ok) throw new Error(`Supabase HTTP ${r.status}`);
-  return r.json();
-};
-const empty = (v) => v == null || v === '';
-
-// The selection, read from the database. Order matters only for readability; the guide sets the check order.
-async function selectionFor(id) {
-  const [rows, man] = await Promise.all([
-    sb(`v_conjunction?conjunction_id=eq.${id}&select=conjunction_id,satellite_name,plane,object_name,object_type,tca_utc,miss_distance_m,relative_velocity_kms,pc,risk_tier,combined_sigma_m,hard_body_radius_m,status,revision`),
-    sb(`fact_maneuver?conjunction_id=eq.${id}&maneuver_type=eq.Collision%20avoidance&select=maneuver_id,status&order=maneuver_id`),
-  ]);
-  const c = rows[0];
-  if (!c) return null;
-  return {
-    conjunction_id: c.conjunction_id,
-    satellite: `${c.satellite_name} (plane ${c.plane})`,
-    other_object: c.object_name,
-    other_object_type: c.object_type,
-    tca_utc: c.tca_utc,
-    miss_distance_m: c.miss_distance_m,
-    pc: c.pc,
-    risk_tier: c.risk_tier,
-    combined_sigma_m: c.combined_sigma_m,
-    relative_velocity_kms: c.relative_velocity_kms,
-    status: c.status,
-    maneuver_id: man[0]?.maneuver_id ?? null,
-  };
-}
-
-const selectionText = (s) => Object.entries(s).map(([k, v]) => `${k}: ${empty(v) ? '(empty)' : v}`).join('\n');
 
 // What the app itself sees in the published guide right now (shown beside the agent's answer, so a
 // before/after screenshot quotes the rule that was live). The agent reads the same URL with its own tool.
@@ -92,7 +59,7 @@ async function post(req, res) {
 
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const id = String(b.conjunction_id || '');
-  if (!/^C\d{6}$/.test(id)) return send(res, 400, { error: 'bad_request', message: 'Select a close-approach record first.' });
+  if (!isRecordId(id)) return send(res, 400, { error: 'bad_request', message: 'Select a close-approach record first.' });
 
   let selection;
   try { selection = await selectionFor(id); } catch (err) { return send(res, 502, { error: 'db_failed', message: `Could not read the record from the database (${err.message}).` }); }

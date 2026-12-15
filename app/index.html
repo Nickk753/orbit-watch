@@ -152,6 +152,18 @@
         </form>
         <div id="agent-out" class="agent-out" aria-live="polite"></div>
       </section>
+      <section class="card agent-saved" aria-labelledby="agent-saved-h">
+        <h2 id="agent-saved-h">Saved agent decisions</h2>
+        <p class="hint">Rows the n8n workflow saved in Supabase (table agent_result), read back by this app. Open one by its ID; the link keeps the ID, so a reload reopens it.</p>
+        <form id="agent-open-form" class="agent-row">
+          <label for="agent-open-id" class="sr-only">Saved result ID</label>
+          <input id="agent-open-id" type="text" placeholder="Paste a result ID (uuid)" autocomplete="off" spellcheck="false">
+          <button type="submit" class="ai-btn">Open</button>
+        </form>
+        <div id="agent-saved-out" class="agent-saved-out" aria-live="polite"></div>
+        <div class="agent-saved-head"><b>Latest saved</b><button type="button" class="link" id="agent-saved-refresh">Refresh</button></div>
+        <div id="agent-saved-list" class="agent-saved-list"></div>
+      </section>
       </div>
 
       </div><!-- /view-overview -->
