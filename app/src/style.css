@@ -303,3 +303,16 @@ table.ai-log td.approved { color: #7fd17f; } table.ai-log td.rejected { color: v
 .agent-msg { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid var(--axis); color: var(--ink); font-size: 14px; }
 .agent-meta { margin: 2px 0; font-size: 12px; color: var(--ink-2); }
 .agent-meta code { font-size: 12px; color: var(--ink); }
+
+/* Session 05 · Ex02 guide check beside the selected record */
+.agent-check { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--axis); font-size: 13px; }
+.agent-check-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.agent-check-out:empty { display: none; }
+.agent-verdict { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 6px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid #2f4566; border-left: 3px solid var(--accent); }
+.agent-verdict.good { border-left-color: #7fd17f; }
+.agent-verdict.bad { border-left-color: var(--warning); }
+.agent-verdict.warn { border-left-color: var(--critical); }
+.agent-verdict p { margin: 3px 0 0; color: var(--ink-2); line-height: 1.45; }
+.agent-rule { flex: none; font-weight: 700; font-size: 13px; padding: 2px 7px; border-radius: 6px; background: #1f2a3a; border: 1px solid #2f4566; color: var(--ink); }
+.agent-sent summary { cursor: pointer; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.agent-sent pre { margin: 4px 0 0; padding: 6px 8px; background: var(--surface); border-radius: 6px; font-size: 11px; white-space: pre-wrap; color: var(--ink-2); }
