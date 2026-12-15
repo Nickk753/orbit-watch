@@ -7,7 +7,7 @@ import { bindRecord, decorateRecord } from './record.js';
 import { bindExplain, explainButton } from './explain.js';
 import { bindAsk, refreshAskScope } from './ask.js';
 import { bindSuggest } from './suggest.js';
-import { bindAgent } from './agent.js';
+import { bindAgent, renderAgentCheck } from './agent.js';
 export { state, PERIODS, scopeText, kpi, oneIn, reloadData, select, DATA_ref };
 
 // ---------- config ----------
@@ -413,13 +413,13 @@ function renderSelection() {
       <dt>Miss distance</dt><dd>${fmt(c.miss_distance_m, 0)} m</dd><dt>Closing speed</dt><dd>${fmt(c.relative_velocity_kms, 1)} km/s</dd>
       <dt>Probability (Pc)</dt><dd><button type="button" class="cell-edit" id="pc-cell" title="Click to correct this value">${Number(c.pc).toPrecision(5)} · ${oneIn(c.pc)} (${c.risk_tier}) ✎</button></dd><dt>Other object</dt><dd>${c.object_type}, ${c.source_group}</dd>
       <dt>Status</dt><dd>${c.status}</dd><dt>Record</dt><dd>${c.conjunction_id}${c.revision != null ? ` · revision ${c.revision}` : ''} <button type="button" class="row-menu-btn" id="rec-menu-btn" aria-haspopup="menu" title="Record actions">⋯</button></dd></dl>
-      <div id="rec-extra"></div>`
+      <div id="rec-extra"></div><div id="agent-check" class="agent-check"></div>`
       : `<dl><dt>Speed now</dt><dd id="live-speed">–</dd><dt>Role</dt><dd>${s.role}, ${fmt(s.mean_altitude_km, 0)} km</dd><dt>${p.label}</dt><dd>${evs.length} close approaches: ${hi} high, ${med} medium</dd></dl>`}
     <button class="link" id="sel-clear">Back to fleet</button>`;
   el.classList.remove('hidden');
   updateSlowLayers();
   document.getElementById('sel-clear').onclick = () => select({});
-  if (c) decorateRecord(c, s);
+  if (c) { decorateRecord(c, s); renderAgentCheck(c); }
 }
 
 function showTab(t) {
