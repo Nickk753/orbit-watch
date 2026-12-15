@@ -1,6 +1,6 @@
 # Orbit Watch · Close-approach review guide
 
-Version: v1
+Version: v2
 Owner: Iridium NEXT operations (course project; close approaches are synthetic data)
 Applies to: one close-approach record (conjunction) selected in the Orbit Watch dashboard.
 
@@ -14,8 +14,9 @@ A close-approach record is complete for a maneuver review when it has all of the
 3. pc (probability of collision)
 4. combined_sigma_m (combined position uncertainty, metres)
 5. other_object_type (Payload, Debris or Rocket body)
+6. maneuver_id (linked collision-avoidance maneuver or waiver)
 
-If every field is present, the result is "Complete" and the evidence lists the values that were checked.
+If all six fields are present, the result is "Complete" and the evidence lists the values that were checked.
 
 ## R2 · First missing field
 If the record is not complete under R1, the result is "Incomplete" and the evidence names the first field in R1's list that is missing.
