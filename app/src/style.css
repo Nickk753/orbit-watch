@@ -316,3 +316,28 @@ table.ai-log td.approved { color: #7fd17f; } table.ai-log td.rejected { color: v
 .agent-rule { flex: none; font-weight: 700; font-size: 13px; padding: 2px 7px; border-radius: 6px; background: #1f2a3a; border: 1px solid #2f4566; color: var(--ink); }
 .agent-sent summary { cursor: pointer; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
 .agent-sent pre { margin: 4px 0 0; padding: 6px 8px; background: var(--surface); border-radius: 6px; font-size: 11px; white-space: pre-wrap; color: var(--ink-2); }
+
+/* Session 05 · Ex03 saved decisions */
+.agent-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.agent-decide-out:empty { display: none; }
+.agent-decide-out { margin-top: 8px; }
+.saved-card { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid #2f4566; border-left: 3px solid var(--accent); font-size: 13px; }
+.saved-card.ready { border-left-color: #7fd17f; }
+.saved-card.needs { border-left-color: var(--warning); }
+.saved-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.saved-status { font-weight: 700; font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 7px; border-radius: 6px; background: #1f2a3a; }
+.saved-card.ready .saved-status, .saved-status.ready { color: #7fd17f; }
+.saved-card.needs .saved-status, .saved-status.needs { color: var(--warning); }
+.saved-kind { font-size: 12px; color: var(--ink-2); }
+.saved-dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 8px 0 4px; }
+.saved-dl dt { color: var(--muted); font-size: 12px; }
+.saved-dl dd { margin: 0; overflow-wrap: anywhere; }
+.saved-dl code { font-size: 11px; }
+.agent-saved-out:empty { display: none; }
+.agent-saved-out { margin-top: 8px; }
+.agent-saved-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 4px; font-size: 13px; }
+.agent-saved-list { display: flex; flex-direction: column; gap: 4px; }
+.saved-row { display: flex; gap: 8px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 8px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.saved-row:hover, .saved-row:focus-visible { border-color: var(--accent); outline: none; }
+.saved-status.sm { font-size: 11px; padding: 1px 5px; }
+.saved-main small { display: block; color: var(--muted); font-size: 11px; }
