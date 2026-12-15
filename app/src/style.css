@@ -288,3 +288,18 @@ table.pred .n { text-align: right; font-variant-numeric: tabular-nums; }
 table.ai-log { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
 table.ai-log th, table.ai-log td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--ring); }
 table.ai-log td.approved { color: #7fd17f; } table.ai-log td.rejected { color: var(--warning); }
+
+/* Session 05 · Agent tab (n8n Test connection) */
+.agent-form label { display: block; font-size: 12px; color: var(--ink-2); margin: 8px 0 4px; }
+.agent-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.agent-row input { flex: 1 1 160px; min-width: 0; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+.agent-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.agent-row .ai-btn { align-self: center; }
+.agent-out { margin-top: 10px; font-size: 13px; line-height: 1.5; }
+.agent-out:empty { display: none; }
+.agent-out.ok, .agent-out.error { background: var(--surface-2); border: 1px solid #2f4566; border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; }
+.agent-out.error { border-color: var(--critical); border-left-color: var(--critical); }
+.agent-ok { margin: 0 0 4px; color: #7fd17f; }
+.agent-msg { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid var(--axis); color: var(--ink); font-size: 14px; }
+.agent-meta { margin: 2px 0; font-size: 12px; color: var(--ink-2); }
+.agent-meta code { font-size: 12px; color: var(--ink); }

@@ -68,6 +68,7 @@
         <button role="tab" data-t="charts" aria-selected="false">Charts</button>
         <button role="tab" data-t="top" aria-selected="false">Top risks</button>
         <button role="tab" data-t="ask" aria-selected="false">Ask AI</button>
+        <button role="tab" data-t="agent" aria-selected="false">Agent</button>
       </nav>
 
       <div class="tab" data-t="overview">
@@ -135,6 +136,21 @@
           <textarea id="ask-input" rows="2" maxlength="500" placeholder="e.g. Which satellites need a maneuver decision first?"></textarea>
           <div class="ask-actions"><button type="button" id="ask-clear" class="link">Clear chat</button><button type="submit" id="ask-send" class="ai-btn">Send</button></div>
         </form>
+      </section>
+      </div>
+
+      <div class="tab hidden" data-t="agent">
+      <section class="card agent">
+        <h2>n8n agent</h2>
+        <p class="hint">Sends a project name from this app's server to an n8n workflow, which greets it with an AI model and sends the greeting back. The webhook address and its secret stay on the server.</p>
+        <form id="agent-form" class="agent-form">
+          <label for="agent-name">Project name</label>
+          <div class="agent-row">
+            <input id="agent-name" type="text" maxlength="60" value="Orbit Watch" autocomplete="off">
+            <button type="submit" id="agent-test" class="ai-btn">Test connection</button>
+          </div>
+        </form>
+        <div id="agent-out" class="agent-out" aria-live="polite"></div>
       </section>
       </div>
 

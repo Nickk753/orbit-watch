@@ -7,6 +7,7 @@ import { bindRecord, decorateRecord } from './record.js';
 import { bindExplain, explainButton } from './explain.js';
 import { bindAsk, refreshAskScope } from './ask.js';
 import { bindSuggest } from './suggest.js';
+import { bindAgent } from './agent.js';
 export { state, PERIODS, scopeText, kpi, oneIn, reloadData, select, DATA_ref };
 
 // ---------- config ----------
@@ -479,6 +480,7 @@ function bindUi() {
   bindExplain();
   bindAsk();
   bindSuggest();
+  bindAgent();
   bindTrello();
   bindRecord();
 }
