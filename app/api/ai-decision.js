@@ -7,7 +7,8 @@
 //   - approve: FIRST records who approved, when and which action in Supabase (ai_decision_log, result "running").
 //     If that record cannot be written, nothing runs. Then it runs the EXISTING Session 3 action code
 //     (share-finding / assign-investigation / report-issue) and stores the result on the same record.
-//   - after the record is complete, a copy is added as a Trello card (TRELLO_* settings); Supabase stays the source of truth.
+//   - after the record is complete, Trello gets a card (TRELLO_* settings): approved → the concrete task (which maneuver
+//     decisions to make, from the database); rejected → a record that nothing ran. Supabase stays the source of truth.
 // GET /api/ai-decision → the last 10 recorded decisions (public read).
 
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -15,6 +16,7 @@ import { sign } from './ai-suggest.js';
 import shareFinding from './share-finding.js';
 import assignInvestigation from './assign-investigation.js';
 import reportIssue from './report-issue.js';
+import { runQuery } from './_query.js';
 
 const SB_URL = process.env.VITE_SUPABASE_URL || 'https://xglluiuymeqzlykvauft.supabase.co';
 const SB_KEY = process.env.VITE_SUPABASE_KEY || 'sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM'; // public
@@ -54,31 +56,64 @@ async function finish(p, result) {
   return j;
 }
 
-// Copy of a recorded decision as a Trello card (same list as Session 3 "Assign investigation").
-// Supabase ai_decision_log stays the source of truth; this mirror runs only AFTER the record exists,
-// and if Trello fails the decision and the action are unaffected.
-async function mirrorToTrello(entry) {
-  const key = process.env.TRELLO_API_KEY, token = process.env.TRELLO_TOKEN, list = process.env.TRELLO_LIST_ID;
-  if (!key || !token || !list || !entry) return { status: 'skipped', message: 'Trello not configured or nothing recorded.' };
-  const name = `[AI decision #${entry.decision_id}] ${entry.decision} · ${entry.action} · by ${entry.decided_by}`.slice(0, 200);
-  const desc = [
-    `Decision: ${entry.decision} by ${entry.decided_by}`,
-    `When (UTC): ${entry.decided_at}`,
-    `Action proposed: ${entry.action}`,
-    `Draft: ${entry.draft_title}`,
-    `Result: ${entry.result_status || ''}${entry.result_ref ? ` (${entry.result_ref})` : ''}`,
-    `Rule: ${entry.rule}`,
-    `Model: ${entry.model || ''}`,
-    `Proposal ID: ${entry.proposal_id}`,
-    '',
-    `Copy of the decision log. Source of truth: Supabase ai_decision_log #${entry.decision_id}. ${APP}`,
-  ].join('\n');
+// After a decision is recorded, put it on the Trello list (same list as Session 3 "Assign investigation").
+// Approved → an actionable TASK card: decide the maneuver for each high-risk close approach still awaiting a
+//   decision (next 30 days), earliest first, as a checklist, due on the earliest time of closest approach.
+//   Every satellite, object, date and Pc is read from the database here, not written by the AI.
+// Rejected → a short record card ("nothing was run").
+// Supabase ai_decision_log stays the source of truth; if Trello fails, the decision and the action are unaffected.
+const NEXT30 = { start: '2026-11-10', end: '2026-12-09' };
+
+async function openDecisions(plane) {
+  const filters = [
+    { column: 'tca_date', op: 'gte', value: NEXT30.start }, { column: 'tca_date', op: 'lte', value: NEXT30.end },
+    { column: 'risk_tier', op: 'eq', value: 'High' }, { column: 'status', op: 'eq', value: 'Awaiting decision' },
+    ...(plane ? [{ column: 'plane', op: 'eq', value: plane }] : []),
+  ];
+  const q = await runQuery({ table: 'conjunctions', filters, columns: ['conjunction_id', 'tca_date', 'satellite_name', 'plane', 'object_name', 'pc', 'miss_distance_m'], order_by: { column: 'tca_date' }, limit: 50 });
+  return q.rows;
+}
+
+async function trelloPost(path, body) {
+  const key = process.env.TRELLO_API_KEY, token = process.env.TRELLO_TOKEN;
+  const r = await fetch(`https://api.trello.com/1${path}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
+  return j;
+}
+
+const item = (r) => `${r.conjunction_id}: ${r.satellite_name} (plane ${r.plane}) vs ${r.object_name}, closest approach ${r.tca_date}, Pc ${r.pc}, miss ${r.miss_distance_m} m. Decide: maneuver or monitor.`;
+
+async function mirrorToTrello(entry, p) {
+  if (!process.env.TRELLO_API_KEY || !process.env.TRELLO_TOKEN || !process.env.TRELLO_LIST_ID || !entry) return { status: 'skipped', message: 'Trello not configured or nothing recorded.' };
+  const footer = `Decision #${entry.decision_id}: ${entry.decision} by ${entry.decided_by} at ${entry.decided_at} (UTC). AI action: ${entry.action} → ${entry.result_status || ''}${entry.result_ref ? ` (${entry.result_ref})` : ''}.\nRule: ${entry.rule}\nSource of truth: Supabase ai_decision_log #${entry.decision_id}. Close approaches are synthetic course data. ${APP}`;
   try {
-    const r = await fetch(`https://api.trello.com/1/cards?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idList: list, name, desc, pos: 'top' }),
-    });
-    const j = await r.json().catch(() => ({}));
-    return r.ok ? { status: 'copied', url: j.shortUrl || j.url || null } : { status: 'failed', message: j.message || `HTTP ${r.status}` };
+    if (entry.decision !== 'approved') {
+      const c = await trelloPost('/cards', { idList: process.env.TRELLO_LIST_ID, pos: 'top', name: `[Rejected, nothing run] AI proposal: ${entry.draft_title}`.slice(0, 200), desc: footer });
+      return { status: 'copied', url: c.shortUrl || c.url || null };
+    }
+    const rows = await openDecisions(p.plane);
+    if (!rows.length) {
+      const c = await trelloPost('/cards', { idList: process.env.TRELLO_LIST_ID, pos: 'top', name: `Check: no high-risk close approach awaits a decision${p.plane ? ` in plane ${p.plane}` : ''} (next 30 days)`, desc: footer });
+      return { status: 'copied', url: c.shortUrl || c.url || null, tasks: 0 };
+    }
+    const first = rows[0];
+    const name = `Decide maneuver for ${first.satellite_name} vs ${first.object_name} by ${first.tca_date}${rows.length > 1 ? ` (+${rows.length - 1} more high-risk awaiting decision)` : ''}`.slice(0, 200);
+    const desc = [
+      `Task: decide maneuver or monitor for each high-risk close approach (Pc >= 1e-4) still "Awaiting decision" in the next 30 days${p.plane ? `, plane ${p.plane}` : ''}, earliest first. Tick each item in the checklist when decided, and update its status in Orbit Watch.`,
+      '',
+      ...rows.map((r, i) => `${i + 1}. ${item(r)}`),
+      '',
+      `Why: ${p.why || ''}`,
+      '',
+      footer,
+    ].join('\n');
+    const c = await trelloPost('/cards', { idList: process.env.TRELLO_LIST_ID, pos: 'top', name, desc: desc.slice(0, 16000), due: `${first.tca_date}T00:00:00.000Z` });
+    const cl = await trelloPost(`/cards/${c.id}/checklists`, { name: 'Maneuver decisions (earliest first)' });
+    for (const r of rows) await trelloPost(`/checklists/${cl.id}/checkItems`, { name: item(r).slice(0, 300) });
+    return { status: 'copied', url: c.shortUrl || c.url || null, tasks: rows.length };
   } catch (e) { return { status: 'failed', message: e.message }; }
 }
 
@@ -121,7 +156,7 @@ async function post(req, res) {
 
   if (b.decision === 'reject') {
     const l = await log(p, 'rejected', by, { status: 'not run', ref: null });
-    const trello = l.status === 'logged' ? await mirrorToTrello(l.entry) : { status: 'skipped' };
+    const trello = l.status === 'logged' ? await mirrorToTrello(l.entry, p) : { status: 'skipped' };
     return send(res, l.status === 'logged' ? 200 : 502, { decision: 'rejected', ran: false, log: l, trello });
   }
   // Record the approval before anything runs: no record, no action.
@@ -130,7 +165,7 @@ async function post(req, res) {
   const result = await run(p, b.lab_phrase);
   const f = await finish(p, result);
   const final = f.status === 'logged' ? f : l;
-  const trello = await mirrorToTrello(final.entry);
+  const trello = await mirrorToTrello(final.entry, p);
   return send(res, result.ok ? 200 : result.code || 502, { decision: 'approved', ran: true, result, log: final, result_saved: f.status === 'logged', trello });
 }
 
