@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Watch · Data quality</title>
+<style>
+:root{--bg:#0f1420;--card:#171d2b;--line:#2a3245;--t1:#eef1f6;--t2:#9aa3b5;--blue:#338ced;--orange:#e76624;--ok:#0aac23;--warn:#d28e05;--bad:#eb6263}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--t1)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}.sub{color:var(--t2);font-size:13px;margin-top:4px}a{color:var(--blue)}
+.filters{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2)}select{background:var(--card);color:var(--t1);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+main{padding:20px 24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}.card .q{color:var(--t2);font-size:12.5px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:10px}
+.tile .v{font-size:24px;font-weight:700}.tile .l{font-size:12px;color:var(--t2)}.tile .d{font-size:11.5px;color:var(--t2);margin-top:4px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px}
+.pass{background:#0aac2333;color:#5fd477}.fail{background:#eb626333;color:#f39a9a}.open{background:#d28e0533;color:#f0c060}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}.bar .n{width:150px;flex:none;color:var(--t2)}.bar .t{flex:none;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--t2);font-weight:600}
+footer{padding:0 24px 24px;color:var(--t2);font-size:12px}.err{color:var(--bad)}
+</style></head><body>
+<header><div><h1>Orbit Watch · Data quality</h1>
+<div class="sub">Live checks on the GOLD layer (Supabase, read-only key). Orbits: real CelesTrak snapshot 10 Nov 2026 · close approaches and burns: <b>synthetic</b> (seed 20261110). <a href="/">← Back to dashboard</a></div></div>
+<div class="filters"><label for="period">Period</label><select id="period"><option value="all">All (12 Aug – 9 Dec 2026)</option><option value="hist">History (12 Aug – 9 Nov)</option><option value="fc">Forecast (10 Nov – 9 Dec)</option></select></div></header>
+<main>
+<section class="card"><h2>1 · Initial issues</h2><div class="q">What did the quality rules find in the data?</div><div class="tiles" id="v1">Loading…</div></section>
+<section class="card"><h2>2 · Corrections</h2><div class="q">Which values were changed, why, and with what effect?</div><div id="v2">Loading…</div></section>
+<section class="card"><h2>3 · Unresolved</h2><div class="q">What is still open, and how is it treated in the KPIs?</div><div id="v3">Loading…</div></section>
+<section class="card"><h2>4 · Negligible-Pc flag by object source</h2><div class="q">Is a rule biased toward one segment? (rate = flagged ÷ approaches in segment)</div><div id="v4">Loading…</div></section>
+</main>
+<footer id="fresh">Checking…</footer>
+<script>
+const U='https://xglluiuymeqzlykvauft.supabase.co/rest/v1/',K='sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM',H={apikey:K,Authorization:'Bearer '+K};
+const P={all:[],hist:['tca_date=lt.2026-11-10'],fc:['tca_date=gte.2026-11-10']};
+const fmt=n=>n.toLocaleString('en-US');
+async function count(t,f){const r=await fetch(U+t+'?select=conjunction_id&'+f.join('&'),{method:'HEAD',headers:{...H,Prefer:'count=exact'}});if(!r.ok)throw new Error(t+' '+r.status);return +r.headers.get('content-range').split('/')[1]}
+async function rowsAll(t,q){let out=[];for(let o=0;;o+=1000){const b=await rows(t,q+'&limit=1000&offset='+o);out=out.concat(b);if(b.length<1000)return out}}
+async function rows(t,q){const r=await fetch(U+t+'?'+q,{headers:H});if(!r.ok)throw new Error(t+' '+r.status);return r.json()}
+const tile=(v,l,b,d)=>`<div class="tile"><div class="v">${v}${b}</div><div class="l">${l}</div><div class="d">${d}</div></div>`;
+const st={pass:'<span class="badge pass">PASS</span>',fail:'<span class="badge fail">ISSUE</span>',open:'<span class="badge open">OPEN</span>'};
+async function load(){
+  const p=P[document.getElementById('period').value];const T0=performance.now();
+  try{
+    const [n,ids,neg,mis,hi]=await Promise.all([count('v_conjunction',p),rowsAll('fact_conjunction','select=conjunction_id&order=conjunction_id&'+p.join('&')),count('fact_conjunction',[...p,'pc=lt.1e-12']),count('fact_conjunction',[...p,'status=eq.Awaiting%20decision','risk_tier=neq.High']),count('fact_conjunction',[...p,'risk_tier=eq.High'])]);
+    const dup=(ids.length!==n?NaN:0)+ids.length-new Set(ids.map(r=>r.conjunction_id)).size;
+    document.getElementById('v1').innerHTML=
+      tile(fmt(n),'close approaches in GOLD',st.pass,'denominator for every rate below')+
+      tile(dup,'duplicate keys',dup?st.fail:st.pass,'conjunction_id must be unique')+
+      tile(fmt(neg)+' <span style="font-size:14px;color:var(--t2)">('+(neg/n*100).toFixed(1)+'%)</span>','Pc ≤ 1e-12 flagged "negligible"',st.open,'kept, not deleted; '+fmt(neg)+' of '+fmt(n))+
+      tile(mis,'"Awaiting decision" but not High',mis?st.fail:st.pass,'status not re-checked after a correction');
+    const corr=await rows('conjunction_correction','select=conjunction_id,field,old_value,new_value,old_risk_tier,new_risk_tier,reason,created_at&order=created_at');
+    document.getElementById('v2').innerHTML=`<table><tr><th>record</th><th>field</th><th>before → after</th><th>tier</th><th>reason</th></tr>${corr.map(c=>`<tr><td>${c.conjunction_id}</td><td>${c.field}</td><td>${c.old_value} → ${c.new_value}</td><td>${c.old_risk_tier} → ${c.new_risk_tier}</td><td>${c.reason}</td></tr>`).join('')}</table><div class="tiles" style="margin-top:10px">${tile(corr.length,'corrections logged',st.pass,'each with reason, revision and request ID')+tile(hi,'High-risk approaches now',st.pass,'High-risk count after corrections (31 → 30 for the full period)')}</div>`;
+    const [mv,risky]=await Promise.all([rows('fact_maneuver','select=maneuver_id,satellite_id,maneuver_date,conjunction_id,fuel_kg'),rowsAll('fact_conjunction','select=satellite_id,tca_date&order=conjunction_id&risk_tier=in.(High,Medium)')]);
+    const inP=d=>p.length==0||(p[0].includes('lt')?d<'2026-11-10':d>='2026-11-10');
+    const near=new Set(risky.map(r=>r.satellite_id+'|'+r.tca_date));
+    const add=(d,k)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10)};
+    const mp=mv.filter(m=>inP(m.maneuver_date)),linked=mp.filter(m=>m.conjunction_id);
+    const amb=mp.filter(m=>!m.conjunction_id&&(near.has(m.satellite_id+'|'+m.maneuver_date)||near.has(m.satellite_id+'|'+add(m.maneuver_date,1))));
+    const f=a=>a.reduce((s,m)=>s+ +m.fuel_kg,0);
+    document.getElementById('v3').innerHTML=`<div class="tiles">${tile(amb.length,'ambiguous burns quarantined',st.open,'no conjunction_id, but a Medium/High approach ≤ 1 day later')+tile(f(linked).toFixed(3)+' kg','avoidance fuel (KPI, linked burns only)',st.pass,'upper bound if the '+amb.length+' are avoidance: '+(f(linked)+f(amb)).toFixed(3)+' kg')}</div><div class="q" style="margin-top:10px">Quarantined IDs: ${amb.map(m=>m.maneuver_id).join(', ')||'none'}</div>`;
+    const src=['Active payloads','COSMOS 2251 debris','FENGYUN 1C debris','IRIDIUM 33 debris'];const enc=s=>encodeURIComponent(s);
+    const res=await Promise.all(src.map(async s=>{const t=await count('v_conjunction',[...p,'source_group=eq.'+enc(s)]),g=await count('v_conjunction',[...p,'source_group=eq.'+enc(s),'pc=lt.1e-12']);return{s,t,g}}));
+    document.getElementById('v4').innerHTML=res.map(r=>`<div class="bar"><span class="n">${r.s}</span><span class="t" style="width:${r.t?r.g/r.t*220:0}px;${r.s.startsWith('Active')?'background:var(--orange)':''}"></span><span>${r.t?(r.g/r.t*100).toFixed(0):0}% (${fmt(r.g)} of ${fmt(r.t)})</span></div>`).join('');
+    document.getElementById('fresh').textContent=`Checked live ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC in ${Math.round(performance.now()-T0)} ms · data snapshot 10 Nov 2026 · filter: ${document.getElementById('period').selectedOptions[0].text}`;
+  }catch(e){document.getElementById('fresh').innerHTML='<span class="err">Could not load the checks ('+e.message+'). Reload to try again.</span>'}
+}
+document.getElementById('period').addEventListener('change',load);load();
+</script></body></html>
