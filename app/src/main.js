@@ -516,6 +516,13 @@ const pct = (a, b) => (b ? `${a >= b ? '+' : '−'}${Math.abs(Math.round((100 * 
 const srcLabel = (k) => k.replace('FENGYUN 1C', 'Fengyun-1C').replace('COSMOS 2251', 'Cosmos 2251').replace('IRIDIUM 33', 'Iridium 33');
 const dd = (x) => new Date(`${x}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
+// Block 04 · Level 3 explorer (/records.html) inherits the diagnostic selection and filters through the URL
+function recLink(o) {
+  const q = new URLSearchParams();
+  Object.entries({ ...o, obj: state.objType || '' }).forEach(([k, v]) => { if (v) q.set(k, v); });
+  return `/records.html?${q}`;
+}
+{ const q = new URLSearchParams(location.search); if (/^[1-6]$/.test(q.get('fp') || '')) state.focusPlane = +q.get('fp'); if (q.get('src')) state.whySource = q.get('src'); }
 function go(view, push = true) {
   if (!VIEWS[view]) view = 'overview';
   const was = state.view;
@@ -624,6 +631,7 @@ function renderPlaneSats() {
   const tot = list.reduce((a, x) => a + x.el, 0);
   box.innerHTML = `<h2>Plane ${pl}: satellites ranked by expected collisions</h2>
     <p class="hint">${list.length} satellites · ${tot} elevated-risk close approaches · ${p.label}. Satellites with none are listed as 0, not hidden. Click a row to open its riskiest close approach.</p>
+    <p><a class="btn-link" href="${recLink({ from: 'where', plane: pl, tier: 'elevated', period: state.period })}">See all ${tot} elevated-risk records for plane ${pl} →</a></p>
     <div class="toplist">${list.map((x, i) => `<button class="row sat-row ${state.selSat === x.s.satellite_id ? 'sel' : ''}" data-sat="${x.s.satellite_id}" data-c="${x.worst ? x.worst.conjunction_id : ''}">
       <span class="rank">${i + 1}</span>
       <span class="main">${x.s.name}<small>${x.s.role} · ${x.ca} close approaches · ${x.el} elevated (${x.hi} high)</small></span>
@@ -702,7 +710,7 @@ function renderWhy() {
     const p = PERIODS.next30;
     const evs = DATA.conj.filter((c) => c.source_group === sel && scopeOk(c) && inWin(c, p.start, p.end) && isEl(c)).sort((a, b) => b.pc - a.pc).slice(0, 5);
     const box = document.getElementById('src-events');
-    box.innerHTML = `<h3 class="sub-h">${srcLabel(sel)}: riskiest close approaches, next 30 days</h3>` + (evs.length ? `<div class="toplist">${evs.map((c, i) => `<button class="row" data-c="${c.conjunction_id}"><span class="rank">${i + 1}</span><span class="main">${DATA.satById.get(c.satellite_id).name} × ${c.object_name}<small>${c.tca_utc.slice(5, 16).replace('T', ' ')} UTC · ${fmt(c.miss_distance_m, 0)} m · plane ${c.plane}</small></span><span class="pc"><span class="tier"><i style="background:${TIER[c.risk_tier].color}"></i>${c.risk_tier}</span><small>${oneIn(c.pc)}</small></span></button>`).join('')}</div>` : '<p class="empty">No elevated-risk events from this source in scope.</p>');
+    box.innerHTML = `<h3 class="sub-h">${srcLabel(sel)}: riskiest close approaches, next 30 days</h3><p><a class="btn-link" href="${recLink({ from: 'why', source: sel, tier: 'elevated', period: 'next30', plane: state.plane || '' })}">See all elevated-risk records from ${srcLabel(sel)} →</a></p>` + (evs.length ? `<div class="toplist">${evs.map((c, i) => `<button class="row" data-c="${c.conjunction_id}"><span class="rank">${i + 1}</span><span class="main">${DATA.satById.get(c.satellite_id).name} × ${c.object_name}<small>${c.tca_utc.slice(5, 16).replace('T', ' ')} UTC · ${fmt(c.miss_distance_m, 0)} m · plane ${c.plane}</small></span><span class="pc"><span class="tier"><i style="background:${TIER[c.risk_tier].color}"></i>${c.risk_tier}</span><small>${oneIn(c.pc)}</small></span></button>`).join('')}</div>` : '<p class="empty">No elevated-risk events from this source in scope.</p>');
     box.querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => { const c = DATA.conj.find((x) => x.conjunction_id === b.dataset.c); select({ sat: c.satellite_id, conj: c.conjunction_id }); }));
   }
 }

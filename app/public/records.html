@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Watch · Close-approach records</title>
+<style>
+:root{--bg:#0f1420;--card:#171d2b;--line:#2a3245;--t1:#eef1f6;--t2:#9aa3b5;--blue:#338ced;--orange:#e76624;--ok:#0aac23;--warn:#d28e05;--bad:#eb6263}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--t1)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}.sub{color:var(--t2);font-size:13px;margin-top:4px}a{color:var(--blue)}
+.filters{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2)}select{background:var(--card);color:var(--t1);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+main{padding:20px 24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}.card .q{color:var(--t2);font-size:12.5px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:10px}
+.tile .v{font-size:24px;font-weight:700}.tile .l{font-size:12px;color:var(--t2)}.tile .d{font-size:11.5px;color:var(--t2);margin-top:4px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px}
+.pass{background:#0aac2333;color:#5fd477}.fail{background:#eb626333;color:#f39a9a}.open{background:#d28e0533;color:#f0c060}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}.bar .n{width:150px;flex:none;color:var(--t2)}.bar .t{flex:none;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--t2);font-weight:600}
+footer{padding:0 24px 24px;color:var(--t2);font-size:12px}.err{color:var(--bad)}
+.crumb{font-size:13px;color:var(--t2);margin-bottom:6px}.chips{font-size:12.5px;color:var(--t2);margin-top:6px}.chips b{color:var(--t1);background:#2a3245;border-radius:4px;padding:1px 6px;margin-right:4px;font-weight:600}
+main{grid-template-columns:minmax(0,1fr) 360px;align-items:start}@media(max-width:960px){main{grid-template-columns:1fr}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;font-size:12.5px;color:var(--t2)}.ctrl label{display:flex;flex-direction:column;gap:3px}
+input[type=search]{background:var(--bg);color:var(--t1);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:220px}
+button{font:inherit;cursor:pointer}.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:7px 12px}.ghost{background:none;border:1px solid var(--line);color:var(--t1)}
+:focus-visible{outline:2px solid #8cc0ff;outline-offset:2px}
+.count{margin:12px 0 8px;font-size:13.5px}.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{min-width:760px}th button{background:none;border:0;color:var(--t2);font-weight:600;padding:0}th button[aria-sort]::after{content:attr(data-arrow)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:#22304a}
+.tier{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px}.High{background:#d03b3b33;color:#f39a9a}.Medium{background:#fab21933;color:#f6c75a}.Low{background:#9ec5f433;color:#bcd8f8}
+.pager{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--t2)}
+.state{padding:18px;border:1px dashed var(--line);border-radius:8px;margin-top:8px;font-size:13.5px}.state.err{border-color:var(--bad)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:8px 0}dt{color:var(--t2)}dd{margin:0}
+.recon td,.recon th{font-size:12.5px}.ok{color:#5fd477;font-weight:700}.bad{color:#f39a9a;font-weight:700}code{font-size:11.5px;color:#cfd6e4}
+.syn{font-size:11px;color:var(--warn)}
+</style></head><body>
+<header><div><div class="crumb" id="crumb"></div><h1>Close-approach records</h1>
+<div class="sub">Level 3 · one row = one close approach (stable ID <code>conjunction_id</code>), from the GOLD view <code>v_conjunction</code>. Close approaches are <span class="syn">synthetic</span>; orbits are real.</div>
+<div class="chips" id="chips"></div></div>
+<div><button class="btn ghost" id="copy">Copy link to this view</button> <span id="copied" class="sub" aria-live="polite"></span></div></header>
+<main>
+<section class="card" aria-label="Records table">
+
+<form class="ctrl" id="f" role="search" onsubmit="return false">
+<label>Search ID, satellite or object<input type="search" id="q" placeholder="e.g. C000185, IRIDIUM 106, COSMOS"></label>
+<label>Period<select id="period"><option value="next30">Next 30 days</option><option value="last30">Last 30 days</option><option value="prev30">Previous 30 days</option><option value="all">All 120 days</option></select></label>
+<label>Plane<select id="plane"><option value="">All</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Other object<select id="obj"><option value="">All</option><option>Debris</option><option>Payload</option><option>Rocket body</option></select></label>
+<label>Risk<select id="tier"><option value="">All tiers</option><option value="elevated">Elevated (High + Medium)</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+<label>Source<select id="source"><option value="">All sources</option></select></label>
+<button type="button" class="btn ghost" id="reset">Reset filters</button>
+</form>
+<div class="count" id="count" aria-live="polite"></div>
+<div id="out"></div>
+<div class="pager" id="pager"></div>
+</section>
+<aside class="card" id="panel" aria-live="polite"><h2>Record detail</h2><p class="q">Select a row (click or Enter) to see the close approach and its satellite.</p></aside>
+<section class="card" style="grid-column:1/-1" id="recon"></section>
+</main>
+<footer id="foot"></footer>
+<script>
+const U='https://xglluiuymeqzlykvauft.supabase.co/rest/v1/',K='sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM',H={apikey:K,Authorization:'Bearer '+K};
+const P={next30:['2026-11-10','2026-12-09','Next 30 days'],last30:['2026-10-11','2026-11-09','Last 30 days'],prev30:['2026-09-11','2026-10-10','Previous 30 days'],all:['2026-08-12','2026-12-09','All 120 days']};
+const COLS=[['conjunction_id','ID'],['tca_utc','Closest approach (UTC)'],['satellite_name','Satellite'],['object_name','Other object'],['miss_distance_m','Miss distance','n'],['pc','Probability of collision','n'],['risk_tier','Risk'],['status','Status']];
+const PAGE=25,$=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const enc=encodeURIComponent,fmt=(n,d=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const srcLabel=k=>k.replace('FENGYUN 1C','Fengyun-1C').replace('COSMOS 2251','Cosmos 2251').replace('IRIDIUM 33','Iridium 33');
+const SIM=new URLSearchParams(location.search).get('simulate');let simFail=SIM==='error';
+let S={};
+function readUrl(){const q=new URLSearchParams(location.search);S={q:q.get('q')||'',period:P[q.get('period')]?q.get('period'):'next30',plane:/^[1-6]$/.test(q.get('plane'))?q.get('plane'):'',obj:['Debris','Payload','Rocket body'].includes(q.get('obj'))?q.get('obj'):'',tier:q.get('tier')||'',source:q.get('source')||'',sort:COLS.some(c=>c[0]===q.get('sort'))?q.get('sort'):'pc',dir:q.get('dir')==='asc'?'asc':'desc',page:Math.max(1,+q.get('page')||1),id:q.get('id')||'',from:['where','why'].includes(q.get('from'))?q.get('from'):''};
+ for(const k of ['q','period','plane','obj','tier','source'])$(k).value=S[k]}
+function writeUrl(){const q=new URLSearchParams();for(const k of ['from','period','plane','obj','tier','source','q','sort','dir','page','id']){const v=S[k];if(v&&!(k==='page'&&v===1)&&!(k==='sort'&&v==='pc')&&!(k==='dir'&&v==='desc'))q.set(k,v)}if(SIM)q.set('simulate',SIM);history.replaceState(null,'','?'+q)}
+function filt(){const p=P[S.period],f=[`tca_date=gte.${p[0]}`,`tca_date=lte.${p[1]}`];
+ if(S.plane)f.push('plane=eq.'+S.plane);if(S.obj)f.push('object_type=eq.'+enc(S.obj));if(S.source)f.push('source_group=eq.'+enc(S.source));
+ if(S.tier==='elevated')f.push('risk_tier=neq.Low');else if(S.tier)f.push('risk_tier=eq.'+enc(S.tier));
+ if(S.q){const t=S.q.replace(/[(),*:]/g,' ').trim();if(t)f.push('or='+enc(`(conjunction_id.ilike.*${t}*,satellite_name.ilike.*${t}*,object_name.ilike.*${t}*)`))}return f.join('&')}
+async function get(path,count){if(simFail){simFail=false;throw new Error('simulated network error (?simulate=error)')}
+ const r=await fetch(U+path,{headers:count?{...H,Prefer:'count=exact'}:H});if(!r.ok)throw new Error('HTTP '+r.status);
+ const n=count?+(r.headers.get('content-range')||'/0').split('/')[1]:null;return{rows:await r.json(),n}}
+function scopeText(){const p=P[S.period];return[p[2]+` (${p[0]} to ${p[1]})`,S.plane?'Plane '+S.plane:'All planes',S.obj||'All objects',S.tier?(S.tier==='elevated'?'Elevated risk':S.tier+' risk'):'All risk tiers',S.source?srcLabel(S.source):'All sources',S.q?`search “${S.q}”`:''].filter(Boolean)}
+function back(){const q=new URLSearchParams({period:S.period==='prev30'||S.period==='all'?'next30':S.period});if(S.obj)q.set('obj',S.obj);if(S.from==='where'&&S.plane)q.set('fp',S.plane);if(S.from==='why'&&S.source)q.set('src',S.source);if(S.from!=='where'&&S.plane)q.set('plane',S.plane);return '/?'+q+(S.from?'#'+S.from:'')}
+function header(){const v=S.from==='where'?`Where is the risk? › Plane ${S.plane||'all'}`:S.from==='why'?`What explains the change? › ${S.source?srcLabel(S.source):'all sources'}`:'';
+ $('crumb').innerHTML=`<a href="${back()}">Overview</a>${v?` › <a href="${back()}">${esc(v)}</a>`:''} › Records &nbsp; <a href="${back()}">← Back to ${S.from?'the diagnostic view':'overview'}</a>`;
+ $('chips').innerHTML='Showing '+scopeText().map(t=>`<b>${esc(t)}</b>`).join('')}
+let busy=0;
+async function run(){writeUrl();header();const tok=++busy;$('out').setAttribute('aria-busy','true');$('count').textContent='Loading records…';$('pager').innerHTML='';
+ const from=(S.page-1)*PAGE,t0=performance.now();
+ try{const {rows,n}=await get(`v_conjunction?select=${COLS.map(c=>c[0]).join(',')},object_type,satellite_id&${filt()}&order=${S.sort}.${S.dir},conjunction_id.asc&limit=${PAGE}&offset=${from}`,true);
+  if(tok!==busy)return;const ms=Math.round(performance.now()-t0);$('out').removeAttribute('aria-busy');
+  if(!n){$('count').innerHTML='<b>0 records</b> match';$('out').innerHTML=`<div class="state"><b>No close approaches match.</b><br>${esc(scopeText().join(' · '))}. Try another spelling or <button class="btn ghost" onclick="resetAll()">reset filters</button>.</div>`;}
+  else{if(from>=n){S.page=1;return run()}
+   $('count').innerHTML=`<b>${fmt(from+1)}–${fmt(from+rows.length)}</b> of <b>${fmt(n)}</b> records · sorted by ${COLS.find(c=>c[0]===S.sort)[1].toLowerCase()} (${S.dir==='desc'?'high to low':'low to high'})`;
+   $('out').innerHTML=`<div class="tw"><table><thead><tr>${COLS.map(c=>`<th class="${c[2]||''}" scope="col"><button data-s="${c[0]}" ${S.sort===c[0]?`aria-sort="${S.dir==='asc'?'ascending':'descending'}" data-arrow="${S.dir==='asc'?' ▲':' ▼'}"`:''}>${c[1]}</button></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr tabindex="0" data-id="${r.conjunction_id}" class="${r.conjunction_id===S.id?'sel':''}"><td><b>${r.conjunction_id}</b></td><td>${r.tca_utc.replace('T',' ').slice(0,16)}</td><td>${esc(r.satellite_name)}</td><td>${esc(r.object_name)}<br><small style="color:var(--t2)">${esc(r.object_type)}</small></td><td class="n">${fmt(r.miss_distance_m)} m</td><td class="n">${Number(r.pc).toExponential(2)}</td><td><span class="tier ${r.risk_tier}">${r.risk_tier}</span></td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>`;
+   const pages=Math.ceil(n/PAGE);$('pager').innerHTML=`<button class="btn ghost" id="pv" ${S.page<=1?'disabled':''}>← Previous</button> Page ${S.page} of ${pages} <button class="btn ghost" id="nx" ${S.page>=pages?'disabled':''}>Next →</button>`;
+   $('pv').onclick=()=>{S.page--;run()};$('nx').onclick=()=>{S.page++;run()};
+   document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{const s=b.dataset.s;S.dir=S.sort===s&&S.dir==='desc'?'asc':'desc';S.sort=s;S.page=1;run()});
+   document.querySelectorAll('tbody tr').forEach(tr=>{tr.onclick=()=>openRec(tr.dataset.id);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRec(tr.dataset.id)}}});}
+  $('foot').textContent=`Live from Supabase · page query ${ms} ms · ${PAGE} rows per page, filtered, sorted and counted in the database · data snapshot 10 Nov 2026`;
+  recon(n);
+ }catch(e){if(tok!==busy)return;$('out').removeAttribute('aria-busy');$('count').textContent='';$('out').innerHTML=`<div class="state err" role="alert"><b>Could not load records.</b> ${esc(e.message)}. Your filters are kept.<br><br><button class="btn" id="retry">Retry</button></div>`;$('retry').onclick=run;$('retry').focus()}}
+async function openRec(id){S.id=id;writeUrl();document.querySelectorAll('tbody tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===id));const box=$('panel');box.innerHTML='<h2>Record detail</h2><p class="q">Loading '+esc(id)+'…</p>';
+ try{const {rows}=await get(`v_conjunction?conjunction_id=eq.${enc(id)}&select=*`);const c=rows[0];
+  if(!c){box.innerHTML=`<h2>Record detail</h2><div class="state" role="alert"><b>Unknown record “${esc(id)}”.</b><br>No close approach has this ID. IDs look like C000185. The table and filters are unchanged.</div>`;return}
+  const p=P[S.period];const [{rows:[s]},{rows:mv},{n:nAll},{n:nEl}]=await Promise.all([get(`dim_satellite?satellite_id=eq.${c.satellite_id}&select=name,intl_designator,launch_year,plane,role,mean_altitude_km,altitude_band`),get(`fact_maneuver?conjunction_id=eq.${enc(id)}&select=maneuver_id,maneuver_date,maneuver_type,fuel_kg,status`),get(`v_conjunction?select=conjunction_id&satellite_id=eq.${c.satellite_id}&tca_date=gte.${p[0]}&tca_date=lte.${p[1]}&limit=1`,true),get(`v_conjunction?select=conjunction_id&satellite_id=eq.${c.satellite_id}&risk_tier=neq.Low&tca_date=gte.${p[0]}&tca_date=lte.${p[1]}&limit=1`,true)]);
+  box.innerHTML=`<h2>${esc(c.conjunction_id)} <span class="tier ${c.risk_tier}">${c.risk_tier}</span></h2><p class="q">Why it counts in the KPI: Pc ${Number(c.pc).toExponential(2)} is ${c.risk_tier==='High'?'≥ 1e-4, so High':c.risk_tier==='Medium'?'between 1e-5 and 1e-4, so Medium (elevated)':'below 1e-5, so Low'}.</p>
+  <dl><dt>Closest approach</dt><dd>${c.tca_utc.replace('T',' ').slice(0,19)} UTC</dd><dt>Miss distance</dt><dd>${fmt(c.miss_distance_m)} m (uncertainty σ ${fmt(c.combined_sigma_m)} m)</dd><dt>Relative speed</dt><dd>${fmt(c.relative_velocity_kms,2)} km/s</dd><dt>Probability (Pc)</dt><dd>${Number(c.pc).toExponential(3)} · about 1 in ${fmt(1/c.pc)}</dd><dt>Status</dt><dd>${esc(c.status)}${c.revision?` · revision ${c.revision}`:''}</dd><dt>Other object</dt><dd>${esc(c.object_name)} · ${esc(c.object_type)} · ${esc(srcLabel(c.source_group))}</dd><dt>Maneuver</dt><dd>${mv.length?mv.map(m=>`${m.maneuver_id} ${m.maneuver_date} · ${fmt(m.fuel_kg,3)} kg · ${esc(m.status)}`).join('<br>'):'None linked'}</dd></dl>
+  <h2 style="margin-top:14px">Satellite · ${esc(s.name)}</h2><dl><dt>Plane / role</dt><dd>Plane ${s.plane} · ${esc(s.role)}</dd><dt>Altitude</dt><dd>${fmt(s.mean_altitude_km)} km (${esc(s.altitude_band)} band)</dd><dt>Launched</dt><dd>${s.launch_year} · ${esc(s.intl_designator)}</dd><dt>${p[2]}</dt><dd>${nAll} close approaches, ${nEl} elevated</dd></dl>
+  <button class="btn ghost" onclick="S.q='${esc(s.name)}';$('q').value=S.q;S.page=1;run()">Show all records for ${esc(s.name)}</button>`;
+ }catch(e){box.innerHTML=`<h2>Record detail</h2><div class="state err" role="alert"><b>Could not load ${esc(id)}.</b> ${esc(e.message)} <button class="btn" onclick="openRec('${esc(id)}')">Retry</button></div>`}}
+async function recon(n){const box=$('recon'),p=P[S.period];
+ if(S.q||S.source){box.innerHTML=`<h2>Reconciliation</h2><p class="q">${fmt(n)} matching records. The overview KPI has no search or source filter, so this subset is shown without a KPI comparison.</p>`;return}
+ try{const base=filt().replace(/&?risk_tier=[^&]*/,'');
+  const [{n:all},{n:hi},{n:el},k,kf]=await Promise.all([get(`v_conjunction?select=conjunction_id&${base}&limit=1`,true),get(`v_conjunction?select=conjunction_id&${base}&risk_tier=eq.High&limit=1`,true),get(`v_conjunction?select=conjunction_id&${base}&risk_tier=neq.Low&limit=1`,true),
+   fetch(U+'rpc/kpi_summary',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_start:p[0],p_end:p[1],p_plane:S.plane?+S.plane:null,p_object_type:S.obj||null})}).then(r=>r.json()).then(r=>r[0]),
+   fetch(U+'rpc/kpi_summary',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_start:p[0],p_end:p[1],p_plane:null,p_object_type:S.obj||null})}).then(r=>r.json()).then(r=>r[0])]);
+  const share=all?100*hi/all:0,m=(a,b)=>Math.abs(a-b)<0.006?'<span class="ok">✓ match</span>':`<span class="bad">✗ off by ${fmt(a-b,2)}</span>`;
+  box.innerHTML=`<h2>Reconciliation · detail records → diagnostic subset → overview KPI</h2><p class="q">Counted over <b>all</b> matching records in the database (not just this page). Rate recomputed from numerator ÷ denominator, never by averaging.</p>
+  <table class="recon"><thead><tr><th>Measure</th><th class="n">Detail records (this scope)</th><th class="n">Overview <code>kpi_summary()</code> same scope</th><th>Check</th></tr></thead><tbody>
+  <tr><td>Close approaches</td><td class="n">${fmt(all)}</td><td class="n">${fmt(k.conjunctions)}</td><td>${m(all,+k.conjunctions)}</td></tr>
+  <tr><td>High risk</td><td class="n">${fmt(hi)}</td><td class="n">${fmt(k.high_risk)}</td><td>${m(hi,+k.high_risk)}</td></tr>
+  <tr><td>High-risk share</td><td class="n">${hi} ÷ ${all} = ${fmt(share,2)}%</td><td class="n">${fmt(k.high_risk_share_pct,2)}%</td><td>${m(+share.toFixed(2),+k.high_risk_share_pct)}</td></tr>
+  <tr><td>Elevated (High + Medium)</td><td class="n">${fmt(el)}</td><td class="n">—</td><td>shown in the table with Risk = Elevated</td></tr>
+  <tr><td>Contribution to fleet</td><td class="n">${hi} of ${fmt(kf.high_risk)} fleet high-risk (${kf.high_risk?fmt(100*hi/kf.high_risk,0):0}%)</td><td class="n">fleet share ${fmt(kf.high_risk_share_pct,2)}%</td><td></td></tr></tbody></table>
+  <p class="q" style="margin-top:8px">Query: <code>select count(*), count(*) filter (where risk_tier='High') from v_conjunction where tca_date between '${p[0]}' and '${p[1]}'${S.plane?` and plane=${S.plane}`:''}${S.obj?` and object_type='${esc(S.obj)}'`:''}</code></p>`;
+ }catch(e){box.innerHTML=`<h2>Reconciliation</h2><p class="err">Check unavailable (${esc(e.message)}).</p>`}}
+function resetAll(){Object.assign(S,{q:'',plane:'',obj:'',tier:'',source:'',page:1,id:'',sort:'pc',dir:'desc'});for(const k of ['q','plane','obj','tier','source'])$(k).value='';$('panel').innerHTML='<h2>Record detail</h2><p class="q">Select a row to see the close approach and its satellite.</p>';run()}
+let tq;for(const k of ['period','plane','obj','tier','source'])$(k).onchange=()=>{S[k]=$(k).value;S.page=1;run()};
+$('q').oninput=()=>{clearTimeout(tq);tq=setTimeout(()=>{S.q=$('q').value.trim();S.page=1;run()},300)};$('reset').onclick=resetAll;
+$('copy').onclick=async()=>{writeUrl();const u=location.href.replace(/[?&]simulate=[^&]*/,'');try{await navigator.clipboard.writeText(u)}catch{}$('copied').textContent='Copied: '+scopeText().join(' · ')};
+(async()=>{readUrl();
+ for(const s of ['FENGYUN 1C debris','COSMOS 2251 debris','Active payloads','IRIDIUM 33 debris']){const o=document.createElement('option');o.value=s;o.textContent=srcLabel(s);$('source').append(o)}
+ $('source').value=S.source;simFail=SIM==='error';await run();if(S.id)openRec(S.id)})();
+</script></body></html>
