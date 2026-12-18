@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Watch · Risk by satellite role</title>
+<style>
+:root{--bg:#0f1420;--card:#171d2b;--line:#2a3245;--t1:#eef1f6;--t2:#9aa3b5;--blue:#338ced;--orange:#e76624;--ok:#0aac23;--warn:#d28e05;--bad:#eb6263}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--t1)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}.sub{color:var(--t2);font-size:13px;margin-top:4px}a{color:var(--blue)}
+.filters{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2)}select{background:var(--card);color:var(--t1);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+main{padding:20px 24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}.card .q{color:var(--t2);font-size:12.5px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile{border:1px solid var(--line);border-radius:8px;padding:10px}
+.tile .v{font-size:24px;font-weight:700}.tile .l{font-size:12px;color:var(--t2)}.tile .d{font-size:11.5px;color:var(--t2);margin-top:4px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px}
+.pass{background:#0aac2333;color:#5fd477}.fail{background:#eb626333;color:#f39a9a}.open{background:#d28e0533;color:#f0c060}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}.bar .n{width:150px;flex:none;color:var(--t2)}.bar .t{flex:none;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--t2);font-weight:600}
+footer{padding:0 24px 24px;color:var(--t2);font-size:12px}.err{color:var(--bad)}
+</style>
+<style>.crumb{font-size:13px;color:var(--t2);margin-bottom:6px}.chips{font-size:12.5px;color:var(--t2);margin-top:6px}.chips b{color:var(--t1);background:#2a3245;border-radius:4px;padding:1px 6px;margin-right:4px;font-weight:600}
+.rowb{display:grid;grid-template-columns:230px 1fr 210px;gap:10px;align-items:center;font-size:13.5px;margin:8px 0}.track{background:#2a3245;border-radius:0 4px 4px 0;height:20px;position:relative}.fill{height:20px;border-radius:0 4px 4px 0;background:var(--blue)}.prev{position:absolute;top:-3px;width:2px;height:26px;background:var(--t1)}
+main{grid-template-columns:1fr}</style></head><body>
+<header><div><div class="crumb"><a id="back" href="/">Overview</a> › Who carries the risk? (role &amp; altitude)</div><h1>Third view · Is the risk on the satellites we would actually maneuver?</h1>
+<div class="sub">Views A (where: plane) and B (why: source &amp; time) cannot say whether elevated risk falls on <b>operational</b> satellites (~777 km) or on spares at lower altitude. Same definitions as the overview: elevated = High + Medium; rate = elevated ÷ satellites in the group. Close approaches are <b>synthetic</b>.</div>
+<div class="chips" id="chips"></div></div>
+<div class="filters"><label for="period">Period</label><select id="period"><option value="next30">Next 30 days</option><option value="last30">Last 30 days</option></select>
+<label for="obj">Other object</label><select id="obj"><option value="">All</option><option>Debris</option><option>Payload</option><option>Rocket body</option></select></div></header>
+<main><section class="card"><h2>Elevated-risk close approaches per satellite, by role and altitude band</h2><div class="q">Bar = this period · black tick = previous 30 days · counts on the right</div><div id="bars">Loading…</div></section>
+<section class="card"><h2>Calculation check</h2><div id="check">Loading…</div></section></main><footer id="fresh">Checking…</footer>
+<script>
+const U='https://xglluiuymeqzlykvauft.supabase.co/rest/v1/',K='sb_publishable_NHMHR3WqfGaFKCE1jzLSfw_2vfhDDHM',H={apikey:K,Authorization:'Bearer '+K};
+const W={next30:['2026-11-10','2026-12-09'],last30:['2026-10-11','2026-11-09']},PREV={next30:'last30',last30:['2026-09-11','2026-10-10']};
+const q=new URLSearchParams(location.search);const $=id=>document.getElementById(id);
+if(W[q.get('period')])$('period').value=q.get('period');if(['Debris','Payload','Rocket body'].includes(q.get('obj')))$('obj').value=q.get('obj');
+async function all(t,qs){let o=[];for(let i=0;;i+=1000){const r=await fetch(U+t+'?'+qs+'&limit=1000&offset='+i,{headers:H});if(!r.ok)throw new Error(t+' '+r.status);const b=await r.json();o=o.concat(b);if(b.length<1000)return o}}
+async function load(){const T0=performance.now();const p=$('period').value,obj=$('obj').value;
+ const qs=new URLSearchParams({period:p});if(obj)qs.set('obj',obj);history.replaceState(null,'','?'+qs);$('back').href='/?'+qs;
+ $('chips').innerHTML='Showing <b>'+$('period').selectedOptions[0].text+'</b><b>All planes</b><b>'+(obj||'All objects')+'</b>';
+ try{const w=W[p],pw=Array.isArray(PREV[p])?PREV[p]:W[PREV[p]];const of=obj?'&object_type=eq.'+encodeURIComponent(obj):'';
+  const [sats,cur,prv,kr]=await Promise.all([all('dim_satellite','select=satellite_id,role,altitude_band&order=satellite_id'),
+   all('v_conjunction',`select=satellite_id,risk_tier&order=conjunction_id&tca_date=gte.${w[0]}&tca_date=lte.${w[1]}${of}`),
+   all('v_conjunction',`select=satellite_id,risk_tier&order=conjunction_id&tca_date=gte.${pw[0]}&tca_date=lte.${pw[1]}${of}`),
+   fetch(U+'rpc/kpi_summary',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_start:w[0],p_end:w[1],p_plane:null,p_object_type:obj||null})}).then(r=>r.json())]);
+  const g=s=>s.role.startsWith('Oper')?'Operational · '+s.altitude_band:'Spare / drifting · '+s.altitude_band;
+  const grp={};sats.forEach(s=>{(grp[g(s)]??={sats:new Set(),n:0,e:0,pe:0}).sats.add(s.satellite_id)});const sg=Object.fromEntries(sats.map(s=>[s.satellite_id,g(s)]));
+  const el=r=>r.risk_tier==='High'||r.risk_tier==='Medium';cur.forEach(r=>{grp[sg[r.satellite_id]].n++;if(el(r))grp[sg[r.satellite_id]].e++});prv.forEach(r=>{if(el(r))grp[sg[r.satellite_id]].pe++});
+  const ks=Object.keys(grp).sort((a,b)=>grp[b].e/grp[b].sats.size-grp[a].e/grp[a].sats.size);const mx=Math.max(...ks.map(k=>Math.max(grp[k].e,grp[k].pe)/grp[k].sats.size))||1;
+  const tot=cur.filter(el).length,fleet=tot/sats.length;
+  $('bars').innerHTML=ks.map(k=>{const v=grp[k],r=v.e/v.sats.size,pr=v.pe/v.sats.size;return`<div class="rowb"><span>${k}</span><div class="track"><div class="fill" style="width:${r/mx*100}%;${k.startsWith('Oper')?'':'background:var(--orange)'}"></div><div class="prev" style="left:${pr/mx*100}%"></div></div><span>${r.toFixed(2)} / sat · ${v.e} on ${v.sats.size} sats (prev ${pr.toFixed(2)})</span></div>`}).join('')+`<div class="q" style="margin-top:8px">Fleet: ${fleet.toFixed(2)} per satellite (${tot} ÷ ${sats.length}), computed from totals, not by averaging groups.</div>`;
+  const k=kr[0],sumN=ks.reduce((s,x)=>s+grp[x].n,0);
+  $('check').innerHTML=`Close approaches summed over groups: <b>${sumN.toLocaleString()}</b> · overview <code>kpi_summary()</code>: <b>${Number(k.conjunctions).toLocaleString()}</b> ${sumN==k.conjunctions?'<span class="badge pass">MATCH</span>':'<span class="badge fail">MISMATCH</span>'}<br>Satellites summed over groups: <b>${ks.reduce((s,x)=>s+grp[x].sats.size,0)}</b> · kpi_summary satellites_in_scope: <b>${k.satellites_in_scope}</b>`;
+  $('fresh').textContent=`Checked live ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC in ${Math.round(performance.now()-T0)} ms · data snapshot 10 Nov 2026`;
+ }catch(e){$('fresh').innerHTML='<span class="err">Could not load this view ('+e.message+'). Reload to try again.</span>'}}
+$('period').addEventListener('change',load);$('obj').addEventListener('change',load);load();
+</script></body></html>
