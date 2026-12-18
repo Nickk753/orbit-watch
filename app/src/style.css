@@ -341,3 +341,4 @@ table.ai-log td.approved { color: #7fd17f; } table.ai-log td.rejected { color: v
 .saved-row:hover, .saved-row:focus-visible { border-color: var(--accent); outline: none; }
 .saved-status.sm { font-size: 11px; padding: 1px 5px; }
 .saved-main small { display: block; color: var(--muted); font-size: 11px; }
+.btn-link{display:inline-block;margin:6px 0;padding:6px 10px;border:1px solid var(--line, #2a3245);border-radius:6px;color:#8cc0ff;text-decoration:none;font-size:13px}.btn-link:hover,.btn-link:focus-visible{background:#22304a}
